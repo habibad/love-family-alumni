@@ -24,8 +24,7 @@ $raw_date  = $story['date'] ?? '2026-09-01';
 $formatted_date = date_i18n( 'F j, Y', strtotime( $raw_date ) );
 $excerpt   = $story['excerpt'] ?? ( $story['summary'] ?? '' );
 $keywords  = isset( $story['keywords'] ) && is_array( $story['keywords'] ) ? implode( ',', $story['keywords'] ) : '';
-$is_real   = ! empty( $story['id'] ) && empty( $story['is_demo'] );
-$image_url = ! empty( $story['image_url'] ) ? $story['image_url'] : ( function_exists( 'lfa_get_demo_news_image' ) ? lfa_get_demo_news_image( $slug ) : get_theme_file_uri( '/assets/images/original-alumni-group.jpg' ) );
+$image_url = ! empty( $story['image_url'] ) ? $story['image_url'] : ( function_exists( 'lfa_get_demo_news_image' ) ? lfa_get_demo_news_image( $slug ) : get_theme_file_uri( '/assets/images/alumni-group-wide.jpg' ) );
 $story_url = ! empty( $story['permalink'] ) ? $story['permalink'] : home_url( '/news-details/?story=' . urlencode( $slug ) );
 ?>
 

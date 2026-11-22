@@ -58,10 +58,12 @@ $business_categories = [
 			<?php foreach ( $business_categories as $cat ) : ?>
 				<a href="<?php echo esc_url( home_url( '/business-directory/' ) ); ?>" class="biz-card">
 					<div class="biz-card-thumb">
-						<img src="<?php echo esc_url( lfa_image_url( $cat['image'] ) ); ?>" 
+						<img src="<?php echo esc_url( lfa_image_url( $cat['image'] ) . '?v=2' ); ?>" 
 						     alt="<?php echo esc_attr( $cat['title'] ); ?>" 
-						     loading="eager" 
+						     loading="lazy" 
 						     decoding="async"
+						     width="400"
+						     height="225"
 						     class="biz-thumb-img">
 					</div>
 					<div class="biz-card-body">

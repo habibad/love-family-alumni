@@ -24,7 +24,7 @@ $card_name      = ! empty( $args['name'] ) ? $args['name'] : __( 'Profile Pendin
 $card_position  = ! empty( $args['position'] ) ? $args['position'] : __( 'Leadership Officer', 'love-family-theme' );
 $card_status    = ! empty( $args['status'] ) ? $args['status'] : 'pending';
 $status_label   = ! empty( $args['status_label'] ) ? $args['status_label'] : __( 'Pending Confirmation', 'love-family-theme' );
-$image_url      = ! empty( $args['image_url'] ) ? $args['image_url'] : '';
+$image_url      = ! empty( $args['image_url'] ) ? $args['image_url'] : ( ! empty( $args['photo'] ) ? $args['photo'] : '' );
 $initials       = ! empty( $args['initials'] ) ? $args['initials'] : 'LFA';
 $email_url      = ! empty( $args['email'] ) ? $args['email'] : 'mailto:lovefamilyalumni.na@gmail.com?subject=' . rawurlencode( 'Leadership Inquiry: ' . $card_position );
 $linkedin_url   = ! empty( $args['linkedin'] ) ? $args['linkedin'] : 'https://www.linkedin.com';

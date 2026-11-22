@@ -253,7 +253,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		};
 
 		try {
-			const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/evans-alop/wp-json/' );
+			const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/wp-json/' );
 			const response = await fetch( restBase + 'lfa/v1/give/intent', {
 				method: 'POST',
 				headers: {
@@ -284,6 +284,8 @@ document.addEventListener( 'DOMContentLoaded', function () {
 				donor_email: donorEmail,
 				is_anonymous: payload.is_anonymous,
 				stripe_test_enabled: result.stripe_test_enabled,
+				paypal_enabled: result.paypal_enabled,
+				default_gateway: result.default_gateway,
 			};
 
 			populateModalWithIntent( activeDonationIntent );
@@ -305,15 +307,41 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			modalDonor.textContent = ( intent.is_anonymous === 1 ) ? 'Anonymous Donor' : intent.donor_display_name;
 		}
 		if ( modalStatus ) {
-			modalStatus.textContent = intent.stripe_test_enabled ? 'Ready for Stripe Test Checkout' : 'Pending Payment (Gateway Pending)';
+			if ( intent.stripe_test_enabled && intent.paypal_enabled ) {
+				modalStatus.textContent = 'Ready for Online Checkout (Stripe / PayPal)';
+			} else if ( intent.paypal_enabled ) {
+				modalStatus.textContent = 'Ready for PayPal Checkout';
+			} else if ( intent.stripe_test_enabled ) {
+				modalStatus.textContent = 'Ready for Stripe Secure Checkout';
+			} else {
+				modalStatus.textContent = 'Pending Payment (Gateway Pending)';
+			}
+		}
+
+		const amt = intent.amount_dollars || selectedAmount;
+
+		const paypalGiveBtn = document.getElementById( 'give-modal-paypal-btn' );
+		if ( paypalGiveBtn && intent.donation_id ) {
+			if ( intent.paypal_enabled ) {
+				paypalGiveBtn.setAttribute( 'data-donation-id', intent.donation_id );
+				paypalGiveBtn.innerHTML = '<span>Pay $' + amt + ' with PayPal \u2192</span>';
+				paypalGiveBtn.style.display = 'inline-flex';
+				paypalGiveBtn.removeAttribute( 'disabled' );
+			} else {
+				paypalGiveBtn.style.display = 'none';
+			}
 		}
 
 		const stripeGiveBtn = document.getElementById( 'give-modal-stripe-btn' );
 		if ( stripeGiveBtn && intent.donation_id ) {
-			stripeGiveBtn.setAttribute( 'data-donation-id', intent.donation_id );
-			stripeGiveBtn.textContent = 'Pay $' + ( intent.amount_dollars || selectedAmount ) + ' with Stripe Test Checkout \u2192';
-			stripeGiveBtn.style.display = 'inline-block';
-			stripeGiveBtn.removeAttribute( 'disabled' );
+			if ( intent.stripe_test_enabled ) {
+				stripeGiveBtn.setAttribute( 'data-donation-id', intent.donation_id );
+				stripeGiveBtn.textContent = 'Pay $' + amt + ' with Stripe \u2192';
+				stripeGiveBtn.style.display = 'inline-block';
+				stripeGiveBtn.removeAttribute( 'disabled' );
+			} else {
+				stripeGiveBtn.style.display = 'none';
+			}
 		}
 		hideModalError();
 	}
@@ -332,6 +360,50 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		}
 	}
 
+	let lastAttemptedGateway = 'paypal';
+
+	// PayPal Checkout Action
+	const paypalGiveBtn = document.getElementById( 'give-modal-paypal-btn' );
+	if ( paypalGiveBtn ) {
+		paypalGiveBtn.addEventListener( 'click', async function () {
+			const donationId = paypalGiveBtn.getAttribute( 'data-donation-id' );
+			if ( ! donationId ) return;
+
+			lastAttemptedGateway = 'paypal';
+			hideModalError();
+			paypalGiveBtn.setAttribute( 'disabled', 'disabled' );
+			paypalGiveBtn.innerHTML = '<span>Redirecting to PayPal...</span>';
+
+			try {
+				const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/wp-json/' );
+				const response = await fetch( restBase + 'lfa/v1/payments/create-session', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': ( window.lfaCore && window.lfaCore.nonce ) ? window.lfaCore.nonce : '',
+					},
+					body: JSON.stringify({
+						invoice_id: parseInt( donationId, 10 ),
+						payable_type: 'donation',
+						gateway: 'paypal'
+					})
+				});
+				const data = await response.json();
+				const checkoutUrl = data.session_url || data.checkout_url || data.approve_url;
+
+				if ( ! response.ok || ! data.success || ! checkoutUrl ) {
+					throw new Error( data.message || data.error || 'Failed to initialize PayPal checkout.' );
+				}
+				window.location.href = checkoutUrl;
+			} catch ( err ) {
+				paypalGiveBtn.removeAttribute( 'disabled' );
+				const displayAmt = activeDonationIntent ? activeDonationIntent.amount_dollars : selectedAmount;
+				paypalGiveBtn.innerHTML = '<span>Pay $' + displayAmt + ' with PayPal \u2192</span>';
+				showModalError( err.message || 'Failed to initialize PayPal checkout. Please try again.' );
+			}
+		});
+	}
+
 	// Stripe Test Checkout Action
 	const stripeGiveBtn = document.getElementById( 'give-modal-stripe-btn' );
 	if ( stripeGiveBtn ) {
@@ -339,12 +411,13 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			const donationId = stripeGiveBtn.getAttribute( 'data-donation-id' );
 			if ( ! donationId ) return;
 
+			lastAttemptedGateway = 'stripe';
 			hideModalError();
 			stripeGiveBtn.setAttribute( 'disabled', 'disabled' );
 			stripeGiveBtn.textContent = 'Redirecting to Stripe...';
 
 			try {
-				const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/evans-alop/wp-json/' );
+				const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/wp-json/' );
 				const response = await fetch( restBase + 'lfa/v1/payments/create-session', {
 					method: 'POST',
 					headers: {
@@ -367,7 +440,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			} catch ( err ) {
 				stripeGiveBtn.removeAttribute( 'disabled' );
 				const displayAmt = activeDonationIntent ? activeDonationIntent.amount_dollars : selectedAmount;
-				stripeGiveBtn.textContent = 'Pay $' + displayAmt + ' with Stripe Test Checkout \u2192';
+				stripeGiveBtn.textContent = 'Pay $' + displayAmt + ' with Stripe \u2192';
 				showModalError( err.message || 'Failed to initialize Stripe checkout. Please try again.' );
 			}
 		});
@@ -378,8 +451,12 @@ document.addEventListener( 'DOMContentLoaded', function () {
 	if ( modalRetryBtn ) {
 		modalRetryBtn.addEventListener( 'click', function () {
 			hideModalError();
-			if ( stripeGiveBtn ) {
+			if ( lastAttemptedGateway === 'paypal' && paypalGiveBtn && paypalGiveBtn.style.display !== 'none' ) {
+				paypalGiveBtn.click();
+			} else if ( stripeGiveBtn && stripeGiveBtn.style.display !== 'none' ) {
 				stripeGiveBtn.click();
+			} else if ( paypalGiveBtn ) {
+				paypalGiveBtn.click();
 			}
 		} );
 	}
@@ -388,13 +465,14 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		modalDismissBtn.addEventListener( 'click', hideModalError );
 	}
 
-	// Automatic Reconcile on Return from Stripe
+	// Automatic Reconcile on Return from Checkout (Stripe or PayPal)
 	const giveReconcileBanner = document.getElementById( 'lfa-give-reconcile-banner' );
 	if ( giveReconcileBanner ) {
 		const sessionId = giveReconcileBanner.getAttribute( 'data-session-id' );
+		const gateway = giveReconcileBanner.getAttribute( 'data-gateway' ) || '';
 		const statusEl = document.getElementById( 'lfa-give-reconcile-status' );
 		if ( sessionId ) {
-			const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/evans-alop/wp-json/' );
+			const restBase = ( window.lfaCore && window.lfaCore.restUrl ) ? window.lfaCore.restUrl : ( window.location.origin + '/wp-json/' );
 			fetch( restBase + 'lfa/v1/payments/reconcile-session', {
 				method: 'POST',
 				headers: {
@@ -403,7 +481,8 @@ document.addEventListener( 'DOMContentLoaded', function () {
 				},
 				body: JSON.stringify({
 					session_id: sessionId,
-					payable_type: 'donation'
+					payable_type: 'donation',
+					gateway: gateway
 				})
 			})
 			.then( function( res ) { return res.json(); } )
@@ -414,14 +493,15 @@ document.addEventListener( 'DOMContentLoaded', function () {
 					giveReconcileBanner.style.color = '#166534';
 					const spin = giveReconcileBanner.querySelector( '.lfa-reconcile-spinner' );
 					if ( spin ) spin.style.display = 'none';
-					statusEl.innerHTML = '<strong>Test Donation Verified!</strong> Thank you for your generous gift. Receipt #' + ( data.receipt_number || data.payment_id ) + ' has been recorded in the ledger.';
+					const recId = data.receipt_number || data.donation_ref || data.payment_id || data.invoice_number || 'Recorded';
+					statusEl.innerHTML = '<strong>Donation Verified!</strong> Thank you for your generous gift. Receipt #' + recId + ' has been recorded in the ledger.';
 				} else {
 					giveReconcileBanner.style.background = '#fffbeb';
 					giveReconcileBanner.style.borderColor = '#f59e0b';
 					giveReconcileBanner.style.color = '#92400e';
 					const spin = giveReconcileBanner.querySelector( '.lfa-reconcile-spinner' );
 					if ( spin ) spin.style.display = 'none';
-					statusEl.innerHTML = '<strong>Donation Status:</strong> ' + ( data.message || 'Awaiting Stripe payment confirmation.' );
+					statusEl.innerHTML = '<strong>Donation Status:</strong> ' + ( data.message || 'Awaiting payment confirmation.' );
 				}
 			})
 			.catch( function( err ) {

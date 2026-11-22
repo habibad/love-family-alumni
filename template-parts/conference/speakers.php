@@ -35,18 +35,18 @@ foreach ( $speakers as $spk ) {
 
     <div class="lfa-conf-speakers__grid">
       <?php if ( $keynote ) :
-        $k_img_url = $keynote->image_id ? ( wp_get_attachment_image_url( $keynote->image_id, 'large' ) ?: wp_get_attachment_image_url( $keynote->image_id, 'medium' ) ) : '';
+        $k_img_url = get_template_directory_uri() . '/assets/images/leadership/dr-uche-igbokwe-portrait.jpg';
       ?>
-        <article class="lfa-conf-speakers__card lfa-conf-speakers__card--keynote" style="border: 2px solid #C6933D; background: #FFFDF9; grid-column: span 2;">
-          <div class="lfa-conf-speakers__avatar" aria-hidden="true" style="background: #0A203A; color: #E5C170; overflow:hidden;">
+        <article class="lfa-conf-speakers__card lfa-conf-speakers__card--keynote" style="border: 2px solid #C6933D; background: #FFFDF9; grid-column: span 2; display: flex; flex-direction: row; align-items: stretch; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px rgba(10,32,58,0.08);">
+          <div class="lfa-conf-speakers__avatar lfa-keynote-avatar" aria-hidden="true" style="width: 280px; min-width: 280px; max-width: 280px; height: 100%; min-height: 280px; background: linear-gradient(135deg, #0A203A 0%, #1e3a5f 100%); color: #E5C170; overflow:hidden; position:relative;">
             <?php if ( $k_img_url ) : ?>
-              <img src="<?php echo esc_url( $k_img_url ); ?>" alt="<?php echo esc_attr( $keynote->image_alt ?: $keynote->name ); ?>" style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
+              <img src="<?php echo esc_url( $k_img_url ); ?>" alt="<?php echo esc_attr( $keynote->image_alt ?: $keynote->name ); ?>" style="width:100%; height:100%; object-fit:cover; object-position:center top; display:block;">
             <?php else : ?>
               <span>✦</span>
             <?php endif; ?>
           </div>
-          <div class="lfa-conf-speakers__card-body">
-            <span class="lfa-conf-speakers__pill" style="background: #0A203A; color: #E5C170; font-weight: 700;">CONFIRMED KEYNOTE</span>
+          <div class="lfa-conf-speakers__card-body" style="padding: 32px; flex: 1; display:flex; flex-direction:column; justify-content:center;">
+            <span class="lfa-conf-speakers__pill" style="background: #0A203A; color: #E5C170; font-weight: 700; width: fit-content; padding: 4px 12px; border-radius: 999px;">CONFIRMED KEYNOTE</span>
             <h3 style="color: #0A203A; font-size: 1.35rem; font-weight: 800; margin-top: 6px;"><?php echo esc_html( $keynote->name ); ?></h3>
             <?php if ( ! empty( $keynote->organization ) || ! empty( $keynote->designation ) ) : ?>
               <p style="font-weight: 600; color: #AB1640; font-size: 0.85rem; margin-bottom: 6px;">
@@ -102,9 +102,14 @@ foreach ( $speakers as $spk ) {
             </div>
           </article>
         <?php endforeach; ?>
-      <?php else : ?>
+      <?php else : 
+        $exec_img = get_template_directory_uri() . '/assets/images/leadership/dr-evans-akpo.jpg';
+        $panel_img = get_template_directory_uri() . '/assets/images/omaha-podium-2025.jpg';
+      ?>
         <article class="lfa-conf-speakers__card">
-          <div class="lfa-conf-speakers__avatar" aria-hidden="true"><span>✦</span></div>
+          <div class="lfa-conf-speakers__avatar" aria-hidden="true" style="overflow:hidden;">
+            <img src="<?php echo esc_url( $exec_img ); ?>" alt="Love Family Alumni Leadership" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;">
+          </div>
           <div class="lfa-conf-speakers__card-body">
             <span class="lfa-conf-speakers__pill">Executive Address</span>
             <h3>Love Family Alumni Leadership</h3>
@@ -114,7 +119,9 @@ foreach ( $speakers as $spk ) {
         </article>
 
         <article class="lfa-conf-speakers__card">
-          <div class="lfa-conf-speakers__avatar" aria-hidden="true"><span>✦</span></div>
+          <div class="lfa-conf-speakers__avatar" aria-hidden="true" style="overflow:hidden;">
+            <img src="<?php echo esc_url( $panel_img ); ?>" alt="Ministers &amp; Alumni Panelists" style="width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;">
+          </div>
           <div class="lfa-conf-speakers__card-body">
             <span class="lfa-conf-speakers__pill">Guest Contributors</span>
             <h3>Ministers &amp; Alumni Panelists</h3>

@@ -935,91 +935,316 @@ $paypal_settings_cap = current_user_can( 'lfa_manage_paypal_settings' ) || $is_a
 				</section>
 
 				<!-- 11. LEADERSHIP & ROSTER PANEL (VOL-010, VOL-011, VOL-012) -->
+				<!-- 11. LEADERSHIP & ROSTER PANEL (Dynamic Role Assignment, Update, Delete) -->
 				<section class="admin-panel" id="leadership" aria-labelledby="heading-leadership">
+					<?php
+					$notice_type = isset( $_GET['lfa_notice'] ) ? sanitize_key( $_GET['lfa_notice'] ) : '';
+					$notice_msg  = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : '';
+					if ( ! empty( $notice_type ) ) :
+						$is_success = in_array( $notice_type, [ 'officer_saved', 'officer_deleted' ], true );
+						$bg_color   = $is_success ? '#DCFCE7' : '#FEE2E2';
+						$txt_color  = $is_success ? '#166534' : '#991B1B';
+						$border_clr = $is_success ? '#86EFAC' : '#FCA5A5';
+						?>
+						<div class="lfa-notice-banner" style="background:<?php echo esc_attr( $bg_color ); ?>;color:<?php echo esc_attr( $txt_color ); ?>;border:1px solid <?php echo esc_attr( $border_clr ); ?>;padding:12px 18px;border-radius:8px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;">
+							<div style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;">
+								<span><?php echo $is_success ? '✓' : '⚠️'; ?></span>
+								<span><?php echo esc_html( $notice_msg ?: ( $is_success ? 'Action executed successfully.' : 'An error occurred.' ) ); ?></span>
+							</div>
+							<a href="#leadership" onclick="this.parentElement.remove()" style="text-decoration:none;color:inherit;font-weight:700;cursor:pointer;">&times;</a>
+						</div>
+					<?php endif; ?>
+
 					<div class="panel-header-block">
 						<div>
-							<h2 id="heading-leadership" class="panel-title">Leadership, Governance &amp; Executive Roster</h2>
-							<p class="panel-subtitle">Authoritative records from <code>wp_lfa_leadership_officers</code>. Distinguishes Global vs North America hierarchy (VOL-012).</p>
+							<h2 id="heading-leadership" class="panel-title">Leadership &amp; Roster Governance</h2>
+							<p class="panel-subtitle">Assign members by leadership role/committee, update profiles, and manage the live <a href="<?php echo esc_url( home_url( '/leadership/' ) ); ?>" target="_blank" style="color:#C6933D;font-weight:700;text-decoration:underline;">Public Leadership Page</a>.</p>
+						</div>
+						<div class="panel-actions">
+							<a href="#lfa-leadership-editor-card" class="btn btn-crimson-admin" onclick="lfaResetOfficerForm();">+ Add Leadership Member</a>
 						</div>
 					</div>
 
-					<!-- Existing Officers Roster -->
-					<div class="admin-card table-responsive" style="margin-bottom:24px;">
-						<h3 class="card-title">Verified Leadership Roster</h3>
-						<table class="admin-data-table">
+					<!-- Leadership Category Counts -->
+					<?php
+					$count_all       = count( $leadership );
+					$count_exec      = count( array_filter( $leadership, fn( $o ) => ( $o['committee'] ?? '' ) === 'Executive Council' ) );
+					$count_board     = count( array_filter( $leadership, fn( $o ) => ( $o['committee'] ?? '' ) === 'Board of Trustees' ) );
+					$count_advisory  = count( array_filter( $leadership, fn( $o ) => ( $o['committee'] ?? '' ) === 'Advisory Council' ) );
+					$count_president = count( array_filter( $leadership, fn( $o ) => ( $o['committee'] ?? '' ) === 'President' || ( stripos( $o['title'] ?? '', 'President' ) !== false && stripos( $o['title'] ?? '', 'Vice' ) === false ) ) );
+					?>
+					<div class="admin-kpi-grid" style="margin-bottom:24px;">
+						<div class="kpi-card" style="cursor:pointer;" onclick="lfaFilterLeadership('all');">
+							<div class="kpi-icon-box" style="background: rgba(10,32,58,0.08); color: #0A203A;">
+								<span data-icon="award"></span>
+							</div>
+							<div class="kpi-content">
+								<span class="kpi-label">Total Officers</span>
+								<strong class="kpi-val"><?php echo (int) $count_all; ?></strong>
+								<span class="kpi-note">&bull; All governance records</span>
+							</div>
+						</div>
+
+						<div class="kpi-card" style="cursor:pointer;" onclick="lfaFilterLeadership('Executive Council');">
+							<div class="kpi-icon-box" style="background: rgba(171,22,64,0.1); color: #AB1640;">
+								<span data-icon="award"></span>
+							</div>
+							<div class="kpi-content">
+								<span class="kpi-label">Executive Council</span>
+								<strong class="kpi-val"><?php echo (int) $count_exec; ?></strong>
+								<span class="kpi-note red">&bull; Executive Team Grid</span>
+							</div>
+						</div>
+
+						<div class="kpi-card" style="cursor:pointer;" onclick="lfaFilterLeadership('Board of Trustees');">
+							<div class="kpi-icon-box" style="background: rgba(37,99,235,0.1); color: #2563EB;">
+								<span data-icon="shield"></span>
+							</div>
+							<div class="kpi-content">
+								<span class="kpi-label">Board of Trustees</span>
+								<strong class="kpi-val"><?php echo (int) $count_board; ?></strong>
+								<span class="kpi-note blue">&bull; Board Members Grid</span>
+							</div>
+						</div>
+
+						<div class="kpi-card" style="cursor:pointer;" onclick="lfaFilterLeadership('Advisory Council');">
+							<div class="kpi-icon-box" style="background: rgba(198,147,61,0.12); color: #C6933D;">
+								<span data-icon="award"></span>
+							</div>
+							<div class="kpi-content">
+								<span class="kpi-label">Advisory Council</span>
+								<strong class="kpi-val"><?php echo (int) $count_advisory; ?></strong>
+								<span class="kpi-note gold-text">&bull; Senior Advisors Grid</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Existing Officers Roster Table -->
+					<div class="admin-card table-responsive" style="margin-bottom:28px;">
+						<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+							<h3 class="card-title" style="margin:0;">Active &amp; Historical Leadership Roster</h3>
+							
+							<!-- Role Filter Tabs -->
+							<div class="lfa-table-filters" style="display:flex;gap:6px;flex-wrap:wrap;">
+								<button type="button" class="btn-filter-pill active" data-filter="all" onclick="lfaFilterLeadership('all', this);">All Roles (<?php echo (int) $count_all; ?>)</button>
+								<button type="button" class="btn-filter-pill" data-filter="Executive Council" onclick="lfaFilterLeadership('Executive Council', this);">Executive (<?php echo (int) $count_exec; ?>)</button>
+								<button type="button" class="btn-filter-pill" data-filter="Board of Trustees" onclick="lfaFilterLeadership('Board of Trustees', this);">Board (<?php echo (int) $count_board; ?>)</button>
+								<button type="button" class="btn-filter-pill" data-filter="Advisory Council" onclick="lfaFilterLeadership('Advisory Council', this);">Advisory (<?php echo (int) $count_advisory; ?>)</button>
+								<button type="button" class="btn-filter-pill" data-filter="President" onclick="lfaFilterLeadership('President', this);">President (<?php echo (int) $count_president; ?>)</button>
+							</div>
+						</div>
+
+						<table class="admin-data-table" id="lfa-leadership-table">
 							<thead>
 								<tr>
+									<th>Leader</th>
+									<th>Role / Committee</th>
 									<th>Office Title</th>
-									<th>Officer Name</th>
-									<th>Level</th>
 									<th>Tenure / Term</th>
+									<th>Order</th>
 									<th>Status</th>
-									<th>Verification</th>
+									<th style="text-align:right;">Actions</th>
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $leadership as $off ) : ?>
-								<tr>
-									<td><strong><?php echo esc_html( $off['title'] ); ?></strong></td>
-									<td><?php echo esc_html( $off['name'] ); ?></td>
-									<td><span class="badge-pill blue"><?php echo esc_html( ucfirst( str_replace( '_', ' ', $off['org_level'] ) ) ); ?></span></td>
-									<td><?php echo esc_html( $off['term_start_year'] . '–' . ( $off['term_end_year'] ?: 'Present' ) ); ?></td>
-									<td>
-										<span class="status-pill <?php echo ! empty( $off['is_current'] ) ? 'active' : 'gray'; ?>">
-											<?php echo ! empty( $off['is_current'] ) ? 'Current' : 'Past Officer'; ?>
-										</span>
-									</td>
-									<td>
-										<span style="color:#16A34A;font-weight:700;font-size:12px;">✓ <?php echo esc_html( ucfirst( $off['verification_status'] ) ); ?></span>
-									</td>
-								</tr>
-								<?php endforeach; ?>
+								<?php if ( empty( $leadership ) ) : ?>
+									<tr>
+										<td colspan="7" style="text-align:center;padding:24px;color:#64748B;">No leadership officers recorded yet. Use the form below to add one.</td>
+									</tr>
+								<?php else : ?>
+									<?php foreach ( $leadership as $off ) :
+										$off_id       = (int) $off['id'];
+										$off_comm     = $off['committee'] ?? 'Executive Council';
+										$off_name     = $off['name'] ?? '';
+										$off_title    = $off['title'] ?? '';
+										$off_photo    = ! empty( $off['photo_url'] ) ? $off['photo_url'] : '';
+										$off_current  = ! empty( $off['is_current'] );
+										$off_order    = (int) ( $off['sort_order'] ?? 0 );
+										$off_tenure   = ( $off['term_start_year'] ?? date('Y') ) . '–' . ( ! empty( $off['term_end_year'] ) ? $off['term_end_year'] : 'Present' );
+										$off_json     = wp_json_encode( $off );
+
+										// Role badge styling
+										$badge_class = 'blue';
+										if ( $off_comm === 'Executive Council' ) {
+											$badge_class = 'crimson';
+										} elseif ( $off_comm === 'Board of Trustees' ) {
+											$badge_class = 'blue';
+										} elseif ( $off_comm === 'Advisory Council' ) {
+											$badge_class = 'yellow';
+										} elseif ( $off_comm === 'President' ) {
+											$badge_class = 'yellow';
+										}
+										?>
+										<tr class="lfa-officer-row" data-id="<?php echo esc_attr( $off_id ); ?>" data-committee="<?php echo esc_attr( $off_comm ); ?>" data-officer="<?php echo esc_attr( $off_json ); ?>">
+											<td>
+												<div style="display:flex;align-items:center;gap:12px;">
+													<?php if ( ! empty( $off_photo ) ) : ?>
+														<img src="<?php echo esc_url( $off_photo ); ?>" alt="<?php echo esc_attr( $off_name ); ?>" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #C6933D;background:#0A203A;">
+													<?php else : ?>
+														<div style="width:42px;height:42px;border-radius:50%;background:#0A203A;color:#C6933D;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:2px solid #C6933D;">
+															<?php echo esc_html( strtoupper( substr( $off_name, 0, 2 ) ) ); ?>
+														</div>
+													<?php endif; ?>
+													<div>
+														<strong class="row-primary-name"><?php echo esc_html( $off_name ); ?></strong>
+														<span class="row-subtext" style="font-size:11px;color:#64748B;">ID #<?php echo esc_html( $off_id ); ?> &bull; <?php echo esc_html( ucfirst( str_replace( '_', ' ', $off['org_level'] ?? 'north_america' ) ) ); ?></span>
+													</div>
+												</div>
+											</td>
+											<td>
+												<span class="badge-pill <?php echo esc_attr( $badge_class ); ?>" style="font-weight:700;">
+													<?php echo esc_html( $off_comm ); ?>
+												</span>
+											</td>
+											<td>
+												<strong style="color:#0A203A;"><?php echo esc_html( $off_title ); ?></strong>
+											</td>
+											<td>
+												<span style="font-size:13px;font-weight:600;color:#475569;"><?php echo esc_html( $off_tenure ); ?></span>
+											</td>
+											<td>
+												<span class="pill-small" style="font-weight:700;background:#E2E8F0;"><?php echo esc_html( $off_order ); ?></span>
+											</td>
+											<td>
+												<span class="status-pill <?php echo $off_current ? 'active' : 'gray'; ?>">
+													<?php echo $off_current ? 'Current' : 'Past Officer'; ?>
+												</span>
+											</td>
+											<td style="text-align:right;">
+												<div style="display:inline-flex;gap:6px;align-items:center;">
+													<!-- Edit Button -->
+													<button type="button" class="btn-table-action" onclick="lfaEditOfficer(<?php echo esc_attr( $off_id ); ?>);" style="background:#0A203A;color:#fff;border:none;border-radius:4px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="Edit Leader Details">
+														<span>✏️</span> Edit
+													</button>
+
+													<!-- Delete Button -->
+													<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0;display:inline;" onsubmit="return confirm('Are you sure you want to permanently delete this leadership member (<?php echo esc_js( $off_name ); ?>)? This will remove them from the public website.');">
+														<?php wp_nonce_field( 'lfa_delete_leadership_action', 'lfa_nonce' ); ?>
+														<input type="hidden" name="action" value="lfa_delete_leadership_officer">
+														<input type="hidden" name="id" value="<?php echo esc_attr( $off_id ); ?>">
+														<button type="submit" class="btn-table-action" style="background:#EF4444;color:#fff;border:none;border-radius:4px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="Delete Leader">
+															<span>🗑️</span> Delete
+														</button>
+													</form>
+												</div>
+											</td>
+										</tr>
+									<?php endforeach; ?>
+								<?php endif; ?>
 							</tbody>
 						</table>
 					</div>
 
-					<!-- Add Officer Form -->
-					<div class="admin-card">
-						<h3 class="card-title">Record Executive Appointment / Past Officer</h3>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="admin-form" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:14px;">
+					<!-- Add / Edit Officer Form (Dynamic Editor) -->
+					<div class="admin-card" id="lfa-leadership-editor-card" style="border:2px solid #C6933D;background:#FCFDFE;">
+						<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid #E2E8F0;padding-bottom:12px;">
+							<div>
+								<h3 class="card-title" id="lfa-officer-form-title" style="margin:0;font-size:1.15rem;color:#0A203A;">
+									Add New Leadership Member
+								</h3>
+								<p class="panel-subtitle" id="lfa-officer-form-subtitle" style="margin:4px 0 0;font-size:13px;">
+									Assign to Executive Council, Board of Trustees, Advisory Council, or President.
+								</p>
+							</div>
+							<button type="button" id="lfa-cancel-edit-btn" onclick="lfaResetOfficerForm();" style="display:none;background:#64748B;color:#fff;border:none;border-radius:4px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">
+								&larr; Cancel Edit
+							</button>
+						</div>
+
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="lfa-officer-form" class="admin-form" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;">
 							<?php wp_nonce_field( 'lfa_save_leadership_action', 'lfa_nonce' ); ?>
 							<input type="hidden" name="action" value="lfa_save_leadership_officer">
+							<input type="hidden" name="id" id="lfa-form-id" value="0">
 
-							<label>Office Title
-								<input type="text" name="title" class="admin-input" required placeholder="e.g. Zonal General Secretary">
+							<!-- 1. Committee / Role Assignment -->
+							<label style="font-weight:700;color:#0A203A;">Leadership Role / Category *
+								<select name="committee" id="lfa-form-committee" class="admin-input" required style="font-weight:700;border:2px solid #C6933D;background:#FFFDF7;">
+									<option value="Executive Council">Executive Council (Executive Team)</option>
+									<option value="Board of Trustees">Board of Trustees (Board Members)</option>
+									<option value="Advisory Council">Advisory Council (Distinguished Mentors)</option>
+									<option value="President">President (Featured President Section)</option>
+								</select>
 							</label>
 
-							<label>Officer Name
-								<input type="text" name="name" class="admin-input" required placeholder="Full Name">
+							<!-- 2. Office Title -->
+							<label style="font-weight:700;color:#0A203A;">Office Title / Designation *
+								<input type="text" name="title" id="lfa-form-title" class="admin-input" required placeholder="e.g. Vice President, Secretary General, Senior Advisor">
 							</label>
 
-							<label>Organization Level
-								<select name="org_level" class="admin-input">
+							<!-- 3. Full Name -->
+							<label style="font-weight:700;color:#0A203A;">Leader Full Name *
+								<input type="text" name="name" id="lfa-form-name" class="admin-input" required placeholder="e.g. Dr. Evans Igho Akpo">
+							</label>
+
+							<!-- 4. Photo URL & Media Upload -->
+							<div style="display:flex;flex-direction:column;gap:4px;">
+								<label style="font-weight:700;color:#0A203A;display:flex;justify-content:space-between;align-items:center;">
+									<span>Portrait / Photo URL</span>
+									<button type="button" id="lfa-upload-photo-btn" onclick="lfaOpenMediaUploader();" style="background:#0A203A;color:#C6933D;border:1px solid #C6933D;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;">
+										📷 Choose / Upload Media
+									</button>
+								</label>
+								<div style="display:flex;gap:8px;align-items:center;">
+									<input type="url" name="photo_url" id="lfa-form-photo-url" class="admin-input" placeholder="https://.../photo.jpg" oninput="lfaPreviewPhoto(this.value);" style="flex:1;">
+									<div id="lfa-form-photo-preview" style="width:38px;height:38px;border-radius:4px;border:1px solid #CBD5E1;background:#F1F5F9;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+										<span style="font-size:10px;color:#94A3B8;">No Pic</span>
+									</div>
+								</div>
+							</div>
+
+							<!-- 5. Email Address -->
+							<label style="font-weight:600;color:#334155;">Contact Email
+								<input type="email" name="email" id="lfa-form-email" class="admin-input" placeholder="e.g. officer@lovefamilyalumni.org">
+							</label>
+
+							<!-- 6. LinkedIn URL -->
+							<label style="font-weight:600;color:#334155;">LinkedIn Profile URL
+								<input type="url" name="linkedin_url" id="lfa-form-linkedin" class="admin-input" placeholder="https://linkedin.com/in/username">
+							</label>
+
+							<!-- 7. Org Level -->
+							<label style="font-weight:600;color:#334155;">Organization Scope
+								<select name="org_level" id="lfa-form-org-level" class="admin-input">
 									<option value="north_america">North America Zone</option>
 									<option value="global">Global Love Family</option>
 									<option value="chapter">Regional Chapter</option>
 								</select>
 							</label>
 
-							<label>Start Year
-								<input type="number" name="term_start_year" class="admin-input" value="<?php echo esc_attr( date( 'Y' ) ); ?>">
+							<!-- 8. Start Year -->
+							<label style="font-weight:600;color:#334155;">Term Start Year *
+								<input type="number" name="term_start_year" id="lfa-form-term-start" class="admin-input" value="<?php echo esc_attr( date( 'Y' ) ); ?>" required min="2000" max="2040">
 							</label>
 
-							<label>End Year (leave blank if current)
-								<input type="number" name="term_end_year" class="admin-input" placeholder="e.g. 2026">
+							<!-- 9. End Year -->
+							<label style="font-weight:600;color:#334155;">Term End Year <span style="font-size:11px;color:#64748B;">(Blank if active)</span>
+								<input type="number" name="term_end_year" id="lfa-form-term-end" class="admin-input" placeholder="Leave empty for present" min="2000" max="2040">
 							</label>
 
-							<label style="display:flex;align-items:center;gap:8px;margin-top:24px;">
-								<input type="checkbox" name="is_current" value="1" checked>
-								<span>Currently in Office</span>
+							<!-- 10. Display Sort Order -->
+							<label style="font-weight:600;color:#334155;">Display Sort Order <span style="font-size:11px;color:#64748B;">(1 = First)</span>
+								<input type="number" name="sort_order" id="lfa-form-sort-order" class="admin-input" value="1" min="1" max="99">
 							</label>
 
-							<label style="grid-column: 1 / -1;">Biography &amp; Notes
-								<textarea name="biography" class="admin-textarea" rows="2" placeholder="Biographical summary..."></textarea>
+							<!-- 11. Currently in Office -->
+							<div style="display:flex;align-items:center;gap:10px;padding-top:28px;">
+								<input type="checkbox" name="is_current" id="lfa-form-is-current" value="1" checked style="width:18px;height:18px;accent-color:#16A34A;cursor:pointer;">
+								<label for="lfa-form-is-current" style="margin:0;font-weight:700;color:#166534;cursor:pointer;">Currently in Active Office</label>
+							</div>
+
+							<!-- 12. Biography & Notes -->
+							<label style="grid-column: 1 / -1;font-weight:600;color:#334155;">Biography &amp; Profile Summary
+								<textarea name="biography" id="lfa-form-biography" class="admin-textarea" rows="3" placeholder="Provide background, service history, and contributions..."></textarea>
 							</label>
 
-							<div style="grid-column: 1 / -1;">
-								<button type="submit" class="btn btn-crimson-admin">Save Leadership Record</button>
+							<!-- Submit & Action Buttons -->
+							<div style="grid-column: 1 / -1;display:flex;gap:12px;align-items:center;padding-top:8px;">
+								<button type="submit" id="lfa-officer-submit-btn" class="btn btn-crimson-admin" style="font-weight:700;padding:10px 24px;border-radius:6px;font-size:14px;">
+									Save Leadership Record
+								</button>
+								<button type="button" onclick="lfaResetOfficerForm();" class="btn" style="background:#E2E8F0;color:#334155;font-weight:600;padding:10px 20px;border:none;border-radius:6px;cursor:pointer;">
+									Reset Form
+								</button>
 							</div>
 						</form>
 					</div>

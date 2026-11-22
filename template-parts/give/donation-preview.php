@@ -37,15 +37,34 @@ $prefill_name  = $current_user ? $current_user->display_name : '';
 $prefill_email = $current_user ? $current_user->user_email : '';
 $login_url     = home_url( '/member-login/?redirect_to=' . urlencode( home_url( '/give/' ) ) );
 
-$stripe_test_enabled = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Settings::is_stripe_test_enabled();
+$is_live_global      = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Settings::is_global_live_payments_enabled();
+$stripe_mode         = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::get_stripe_mode() : 'test';
+$paypal_mode         = class_exists( 'LFA_Gateway_Settings' ) ? (LFA_Gateway_Settings::get_settings()['paypal_mode'] ?? 'sandbox') : 'sandbox';
+$stripe_enabled      = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Settings::is_stripe_enabled();
+$stripe_test_enabled = $stripe_enabled && ! ($stripe_mode === 'live' && $is_live_global);
+$paypal_enabled      = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Settings::is_paypal_enabled();
+$paypal_test_enabled = $paypal_enabled && ! ($paypal_mode === 'live' && $is_live_global);
+$is_any_test_mode    = ($stripe_enabled && $stripe_test_enabled) || ($paypal_enabled && $paypal_test_enabled);
+// A cancelled checkout must never be "reconciled" — PayPal appends ?token= to the cancel URL too.
+$give_payment_cancelled = ! empty( $_GET['payment_cancelled'] );
+$incoming_give_session  = $give_payment_cancelled ? '' : sanitize_text_field( wp_unslash( $_GET['payment_session_id'] ?? $_GET['session_id'] ?? $_GET['token'] ?? '' ) );
+$incoming_gateway       = sanitize_key( wp_unslash( $_GET['gateway'] ?? '' ) );
 ?>
 
-<?php if ( isset( $_GET['payment_session_id'] ) ) : ?>
+<?php if ( $give_payment_cancelled ) : ?>
 <div style="max-width:1200px;margin:16px auto 0 auto;padding:0 24px;">
-	<div id="lfa-give-reconcile-banner" style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #3b82f6;padding:14px 20px;border-radius:8px;font-size:14px;color:#1e40af;" data-session-id="<?php echo esc_attr( sanitize_text_field( wp_unslash( $_GET['payment_session_id'] ) ) ); ?>">
+	<div role="status" style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #64748b;padding:14px 20px;border-radius:8px;font-size:14px;color:#334155;">
+		<strong>Payment cancelled.</strong> No money was taken and your donation was not recorded as paid. You can try again anytime.
+	</div>
+</div>
+<?php endif; ?>
+
+<?php if ( ! empty( $incoming_give_session ) ) : ?>
+<div style="max-width:1200px;margin:16px auto 0 auto;padding:0 24px;">
+	<div id="lfa-give-reconcile-banner" style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #3b82f6;padding:14px 20px;border-radius:8px;font-size:14px;color:#1e40af;" data-session-id="<?php echo esc_attr( $incoming_give_session ); ?>" data-gateway="<?php echo esc_attr( $incoming_gateway ); ?>">
 		<div style="display:flex;align-items:center;gap:12px;">
 			<span class="lfa-reconcile-spinner" style="display:inline-block;width:16px;height:16px;border:2px solid #93c5fd;border-top-color:#1d4ed8;border-radius:50%;animation:lfa-spin 0.8s linear infinite;"></span>
-			<span id="lfa-give-reconcile-status"><strong>Verifying Test Donation...</strong> Reconciling Stripe checkout session with database ledger...</span>
+			<span id="lfa-give-reconcile-status"><strong>Verifying Payment...</strong> Reconciling checkout session with database ledger...</span>
 		</div>
 	</div>
 </div>
@@ -276,9 +295,21 @@ $stripe_test_enabled = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Set
 				</div>
 
 				<div class="lfa-give__modal-disclaimer" style="margin-top: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 12px; color: #555;">
-					<?php if ( $stripe_test_enabled ) : ?>
+					<?php if ( ! $is_any_test_mode && ( $stripe_enabled || $paypal_enabled ) ) : ?>
+						<p style="color:#166534;background:#f0fdf4;padding:8px 10px;border-radius:4px;border:1px solid #bbf7d0;margin-bottom:8px;">
+							<strong>🔒 256-BIT SECURE CHECKOUT:</strong> Your contribution is processed securely through official encrypted institutional payment channels. Official tax receipt will be issued upon settlement.
+						</p>
+					<?php elseif ( $stripe_test_enabled && $paypal_test_enabled ) : ?>
+						<p style="color:#0369a1;background:#f0f9ff;padding:8px 10px;border-radius:4px;border:1px solid #bae6fd;margin-bottom:8px;">
+							<strong>DEVELOPMENT TEST CHECKOUT:</strong> Test gateways are operational. You may complete this donation using either PayPal Sandbox or Stripe Test cards.
+						</p>
+					<?php elseif ( $stripe_test_enabled ) : ?>
 						<p style="color:#92400e;background:#fffbeb;padding:8px 10px;border-radius:4px;border:1px solid #fde68a;margin-bottom:8px;">
 							<strong>STRIPE TEST MODE — NO REAL MONEY CHARGED:</strong> Development payment testing is active. You may complete this donation intent using Stripe test cards.
+						</p>
+					<?php elseif ( $paypal_test_enabled ) : ?>
+						<p style="color:#1e40af;background:#eff6ff;padding:8px 10px;border-radius:4px;border:1px solid #bfdbfe;margin-bottom:8px;">
+							<strong>PAYPAL SANDBOX MODE:</strong> Development payment testing is active. You may complete this donation intent using PayPal Sandbox.
 						</p>
 					<?php endif; ?>
 					<p><strong>Official Record:</strong> All donation intents are recorded in the Love Family Alumni ledger. Official receipts are issued automatically upon verified payment settlement.</p>
@@ -290,7 +321,7 @@ $stripe_test_enabled = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Set
 						<span style="display:inline-block;width:18px;height:18px;background:#dc2626;color:#fff;border-radius:50%;text-align:center;line-height:18px;font-size:11px;font-weight:700;flex-shrink:0;">!</span>
 						<div>
 							<strong style="display:block;margin-bottom:2px;font-size:13px;">Payment Initialization Notice</strong>
-							<span id="give-modal-error-msg">Failed to initialize Stripe checkout.</span>
+							<span id="give-modal-error-msg">Failed to initialize payment checkout.</span>
 						</div>
 					</div>
 					<div style="margin-top:10px;display:flex;gap:8px;">
@@ -304,10 +335,15 @@ $stripe_test_enabled = class_exists( 'LFA_Gateway_Settings' ) && LFA_Gateway_Set
 				</div>
 			</div>
 
-			<div class="lfa-give__modal-footer" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;">
+			<div class="lfa-give__modal-footer" style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;">
 				<button type="button" class="btn btn-outline" id="give-modal-close-btn" style="border:1px solid #dae0e8;background:#fff;color:#475569;padding:10px 18px;border-radius:6px;font-weight:600;cursor:pointer;">
 					Close
 				</button>
+				<?php if ( $paypal_enabled ) : ?>
+					<button type="button" class="btn" id="give-modal-paypal-btn" style="background:#ffc439;color:#003087;border:1px solid #e0a800;padding:10px 18px;border-radius:6px;font-weight:700;cursor:pointer;display:none;display:inline-flex;align-items:center;gap:6px;">
+						<span>Pay with PayPal &rarr;</span>
+					</button>
+				<?php endif; ?>
 				<?php if ( $stripe_test_enabled ) : ?>
 					<button type="button" class="btn btn-crimson" id="give-modal-stripe-btn" style="background:#635bff;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-weight:700;cursor:pointer;display:none;">
 						Pay with Stripe Test Checkout &rarr;

@@ -67,6 +67,24 @@
 .lfa-conference .lfa-conf-program__panel h3{color:#fff;font:700 26px/1.3 Georgia,serif;margin-bottom:13px}
 .lfa-conference .lfa-conf-program__panel p{max-width:420px;margin:0 auto 35px;color:#dde4ec;font-size:14px}
 .lfa-conference .lfa-conf-program__footer{padding-top:20px;border-top:1px solid rgba(237,182,70,.24)}
+.lfa-conference .lfa-conf-program__facts{list-style:none;margin:0 0 25px;padding:0;display:flex;flex-wrap:wrap;gap:14px 34px}
+.lfa-conference .lfa-conf-program__facts li{display:flex;flex-direction:column;gap:4px}
+.lfa-conference .lfa-conf-program__facts span{color:var(--conf2-gold);font-size:11px;letter-spacing:.13em;font-weight:750;text-transform:uppercase}
+.lfa-conference .lfa-conf-program__facts strong{color:#fff;font-size:16px}
+.lfa-conference .lfa-conf-status--published{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(134,239,172,.4)}
+.lfa-conference .lfa-conf-program__panel--agenda{text-align:left}
+.lfa-conference .lfa-conf-program__panel--agenda > h3{margin:26px 0 16px;font-size:22px}
+.lfa-conference .lfa-conf-agenda{margin:24px 0 8px;max-height:460px;overflow-y:auto;padding-right:6px}
+.lfa-conference .lfa-conf-agenda__day + .lfa-conf-agenda__day{margin-top:22px}
+.lfa-conference .lfa-conf-agenda__heading{color:var(--conf2-gold)!important;font-family:inherit!important;font-size:15px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px!important}
+.lfa-conference .lfa-conf-agenda__list,.lfa-conference .lfa-conf-agenda__days{list-style:none;margin:0 0 24px;padding:0}
+.lfa-conference .lfa-conf-agenda__list li,.lfa-conference .lfa-conf-agenda__days li{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:4px 18px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.09);font-size:14px;color:#f1f5f9}
+.lfa-conference .lfa-conf-agenda__days li{grid-template-columns:70px 1fr auto;align-items:center}
+.lfa-conference .lfa-conf-agenda__list li:last-child,.lfa-conference .lfa-conf-agenda__days li:last-child{border-bottom:0}
+.lfa-conference .lfa-conf-agenda__time{color:var(--conf2-gold);font-weight:700;font-size:12.5px}
+.lfa-conference .lfa-conf-agenda__title small{display:block;color:#b8c3d4;font-size:12px;margin-top:3px}
+.lfa-conference .lfa-conf-agenda__tba{color:#94a3b8;font-size:12px;font-style:italic}
+.lfa-conference .lfa-conf-agenda__sessions-label{color:var(--conf2-gold)!important;font-size:11px!important;letter-spacing:.13em;font-weight:750;text-transform:uppercase;margin:0 0 4px!important;max-width:none!important}
 /* Speakers */
 .lfa-conference .lfa-conf-speakers{background:#fff}
 .lfa-conference .lfa-conf-speakers__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}

@@ -24,18 +24,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="about-story-text-col">
 				<div class="about-story-lead-box">
 					<p class="story-lead-paragraph">
-						The Love Family began as a divine covenant of fellowship, prayer, and unconditional love among young Christian students at the University of Benin (UNIBEN) in Edo State, Nigeria. 
+						The Love Family Alumni is a community connected by a shared heritage of fellowship, faith, friendship, education, service, and relationships developed through the Love Family tradition associated with the University of Benin (UNIBEN).
 					</p>
 				</div>
 
 				<div class="story-prose">
 					<h3 class="story-subheading">A Campus Covenant of Brotherhood & Sisterhood</h3>
 					<p>
-						In an academic environment defined by rigorous study and demanding life challenges, the Love Family fellowship was a haven of spiritual warmth, academic accountability, and genuine brotherhood. Members did not merely attend university lectures together; they shared meals, prayed for one another's families, tutored each other through challenging courses, and laid the groundwork for relationships that would span a lifetime.
+						Over the years, the Love Family Alumni community has developed relationships across generations and geographic locations. Alumni have continued to maintain fellowship, support one another, participate in conventions and reunions, support students, and contribute to the growth and preservation of the Love Family legacy.
 					</p>
 
 					<p>
-						As alumni graduated and embarked on careers across engineering, medicine, public governance, technology, corporate finance, and ministry, that foundational culture of family never faded. Instead, it grew stronger, traversing international borders as graduates dispersed across the globe.
+						The website should make this history accessible to current members, former members, students, families, and future generations.
 					</p>
 
 					<div class="story-callout-card">
