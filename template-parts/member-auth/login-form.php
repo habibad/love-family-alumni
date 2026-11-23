@@ -166,7 +166,7 @@ $login     = $auth_data['login'];
 						       id="login_email" 
 						       name="email" 
 						       class="form-control" 
-						       placeholder="alumnus@lovefamilyalumni.org" 
+						       placeholder="Enter Your Email" 
 						       autocomplete="email" 
 						       required 
 						       aria-required="true"
@@ -192,7 +192,7 @@ $login     = $auth_data['login'];
 						       id="login_password" 
 						       name="password" 
 						       class="form-control" 
-						       placeholder="••••••••••••" 
+						       placeholder="Enter Your Password" 
 						       autocomplete="current-password" 
 						       required 
 						       aria-required="true"

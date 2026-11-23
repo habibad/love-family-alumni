@@ -375,6 +375,28 @@
 	border-radius: 4px;
 }
 
+.lfa-events .featured-status-pill--open {
+	background-color: #DCFCE7;
+	color: #166534;
+}
+
+.lfa-events .featured-status-pill--live {
+	background-color: #FEE2E2;
+	color: #991B1B;
+}
+
+.lfa-events .featured-status-pill--closed,
+.lfa-events .featured-status-pill--concluded {
+	background-color: #F1F5F9;
+	color: #475569;
+}
+
+.lfa-events .featured-notice-inline {
+	font-size: 13px;
+	color: #64748B;
+	line-height: 1.5;
+}
+
 .lfa-events .featured-event-title {
 	font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
 	font-size: 34px;

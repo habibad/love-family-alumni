@@ -53,10 +53,13 @@
 .lfa-scholarships__programs-header>p{max-width:440px;line-height:1.8;color:#536479;font-size:15px}
 .lfa-scholarships__demo-note{display:block;background:#FFF8E8;border:1px solid #EAD7A9;color:#6E511F;font-size:12px;line-height:1.6;padding:9px 14px;border-radius:6px;margin-bottom:24px}
 .lfa-scholarships__program-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
-.lfa-scholarships__program{display:flex;flex-direction:column;background:#fff;border:1px solid #E8EBF0;border-radius:13px;padding:27px 27px 20px;box-shadow:0 12px 30px rgba(7,29,62,.055);min-width:0;transition:transform .2s ease,box-shadow .2s ease}
-.lfa-scholarships__program:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(7,29,62,.1)}
-.lfa-scholarships__program-top{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:32px}
-.lfa-scholarships__program-number{background:var(--lfa-scholarships-navy);color:#fff;width:52px;height:52px;display:grid;place-items:center;font:700 26px/1 var(--lfa-scholarships-heading);border-radius:12px}
+.lfa-scholarships__program{display:flex;flex-direction:column;background:#fff;border:1px solid #E8EBF0;border-radius:16px;padding:30px 28px 24px;box-shadow:0 10px 30px rgba(7,29,62,.06);min-width:0;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;position:relative;overflow:hidden;}
+.lfa-scholarships__program::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--lfa-scholarships-navy);}
+.lfa-scholarships__program--crimson::before{background:var(--lfa-scholarships-red);}
+.lfa-scholarships__program--gold::before{background:var(--lfa-scholarships-gold);}
+.lfa-scholarships__program:hover{transform:translateY(-5px);box-shadow:0 20px 45px rgba(7,29,62,.12);border-color:#CBD5E1;}
+.lfa-scholarships__program-top{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:28px}
+.lfa-scholarships__program-number{background:var(--lfa-scholarships-navy);color:#fff;width:52px;height:52px;display:grid;place-items:center;font:700 24px/1 var(--lfa-scholarships-heading);border-radius:12px}
 .lfa-scholarships__program--crimson .lfa-scholarships__program-number{background:var(--lfa-scholarships-red)}
 .lfa-scholarships__program--gold .lfa-scholarships__program-number{background:var(--lfa-scholarships-gold);color:#061630}
 .lfa-scholarships__demo-badge{border:1px solid #E9C8D0;background:#FFF1F5;color:#A30D35;border-radius:100px;font-size:10px;padding:6px 10px;font-weight:850;letter-spacing:.08em;white-space:nowrap}

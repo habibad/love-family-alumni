@@ -1,7 +1,6 @@
 <?php
 /**
- * Scholarships frontend task 02: illustrative process, not a confirmed organization policy.
- * Do not present these steps as official scholarship procedures.
+ * Scholarships — How the application process works.
  *
  * @package Love_Family_Theme
  */
@@ -13,23 +12,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 $steps = [
 	[
 		'number'      => '01',
-		'title'       => 'Explore potential programs',
-		'description' => 'Review the example scholarship concepts above. Confirmed offerings and eligibility will be announced by the organization.',
+		'title'       => 'Explore the programs',
+		'description' => 'Review the scholarship programs above, including their purpose and eligibility guidance.',
 	],
 	[
 		'number'      => '02',
-		'title'       => 'Review official requirements',
-		'description' => 'When opportunities are officially published, read their verified criteria, dates, and supporting-document guidance.',
+		'title'       => 'Prepare your details',
+		'description' => 'Gather your school, program of study, academic standing, and an optional transcript or academic record.',
 	],
 	[
 		'number'      => '03',
-		'title'       => 'Prepare your application',
-		'description' => 'Use the non-submitting form preview below to see an illustrative application experience.',
+		'title'       => 'Submit your application',
+		'description' => 'Complete the online application form below. Students anywhere in the world can apply without an account or membership.',
 	],
 	[
 		'number'      => '04',
-		'title'       => 'Await future announcements',
-		'description' => 'Actual submission, administrative review, and notifications will become available only after official launch.',
+		'title'       => 'Hear from the committee',
+		'description' => 'You will receive a confirmation email with your application reference, and the Scholarship Committee will contact you by email after review.',
 	],
 ];
 ?>
@@ -38,11 +37,11 @@ $steps = [
 		<div class="lfa-scholarships__process-intro">
 			<p class="lfa-scholarships__eyebrow">A SIMPLE PATH TO OPPORTUNITY</p>
 			<h2 id="lfa-scholarships-process-heading">How Scholarship <em>Support Works.</em></h2>
-			<p class="lfa-scholarships__process-description">An illustrative overview of a future support experience, built around clear information, respectful review, and student opportunity.</p>
-			<div class="lfa-scholarships__process-note" role="note"><span aria-hidden="true">&#9432;</span> <strong>Process preview.</strong> These steps are not confirmed application policies or currently available services.</div>
-			<a class="lfa-scholarships__process-link" href="#scholarship-application-preview">Preview the future application <span aria-hidden="true">&nearr;</span></a>
+			<p class="lfa-scholarships__process-description">A straightforward path from application to decision, built around clear information, respectful review, and student opportunity.</p>
+			<div class="lfa-scholarships__process-note" role="note"><span aria-hidden="true">&#9432;</span> <strong>Open to all.</strong> Applicants do not need an alumni account or paid membership to apply.</div>
+			<a class="lfa-scholarships__process-link" href="#scholarship-application">Start your application <span aria-hidden="true">&nearr;</span></a>
 		</div>
-		<ol class="lfa-scholarships__steps" aria-label="Illustrative scholarship application process">
+		<ol class="lfa-scholarships__steps" aria-label="Scholarship application process">
 			<?php foreach ( $steps as $step ) : ?>
 				<li class="lfa-scholarships__step">
 					<div class="lfa-scholarships__step-number" aria-hidden="true"><?php echo esc_html( $step['number'] ); ?></div>

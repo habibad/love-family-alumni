@@ -17,7 +17,8 @@ if ( class_exists( 'LFA_Archives' ) ) {
 		$timeline[] = [
 			'id'          => $m['id'],
 			'year'        => (string) $m['year'],
-			'badge'       => $m['badge'],
+			'year_label'  => (string) ( $m['year_label'] ?? $m['year'] ),
+			'badge'     => $m['badge'],
 			'title'       => $m['title'],
 			'desc'        => $m['description'],
 			'location'    => 'North America Zone Archive',
@@ -44,11 +45,13 @@ if ( empty( $timeline ) ) {
 			<span class="lfa-pill" style="display: inline-block; padding: 6px 14px; background: rgba(198,147,61,0.15); color: #C6933D; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; border-radius: 999px; margin-bottom: 12px;">
 				Chronological Heritage
 			</span>
-			<h2 id="timeline-heading" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 800; color: #0A203A; margin: 0 0 14px;">
-				Interactive Historical Timeline
+			<h2 id="timeline-heading" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 800; color: #0A203A; margin: 0 0 14px; padding: 0 50px 0 50px;">
+				The History of the Love Family Alumni — North America Zone
 			</h2>
 			<p style="color: #64748B; font-size: 1.05rem; max-width: 650px; margin: 0 auto;">
-				Tracing the pivotal milestones, assemblies, and constitutional foundations that have shaped The Love Family Alumni across North America.
+				The North America Zone represents the Love Family Alumni community in North America and was formally organized in its current leadership structure in 2021, following a transition from Dr. Christian Oje Oarhe to Dr. Evans Igho Akpo.
+Since that transition, the North America Zone has worked to strengthen alumni fellowship, organize meetings and programs, support Love Family activities internationally, encourage member participation, and build a sustainable organizational structure.
+
 			</p>
 		</div>
 
@@ -78,7 +81,7 @@ if ( empty( $timeline ) ) {
 				<div class="timeline-content-card" style="width: 45%; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(10,32,58,0.03); transition: transform 0.2s ease;">
 					<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
 						<span style="font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 800; color: #0A203A;">
-							<?php echo esc_html( $item['year'] ); ?>
+							<?php echo esc_html( $item['year_label'] ?? $item['year'] ); ?>
 						</span>
 						<span style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: <?php echo !empty($item['is_future']) ? 'rgba(198,147,61,0.2)' : 'rgba(171,22,64,0.1)'; ?>; color: <?php echo !empty($item['is_future']) ? '#854D0E' : '#AB1640'; ?>;">
 							<?php echo esc_html( $item['badge'] ); ?>

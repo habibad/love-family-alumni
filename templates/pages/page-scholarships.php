@@ -24,8 +24,8 @@ $programs = require get_theme_file_path( 'inc/data/demo-scholarships.php' );
 	// Task 02: How Scholarship Support Works
 	get_template_part( 'template-parts/scholarships/how-it-works' );
 
-	// Task 02: Scholarship Application Preview (Interactive Demo)
-	get_template_part( 'template-parts/scholarships/application-preview', null, [ 'programs' => $programs ] );
+	// Scholarship Application Form (open to all applicants worldwide)
+	get_template_part( 'template-parts/scholarships/application-form' );
 
 	// Task 03: Centralized Static Data
 	$scholarships_task03 = require get_theme_file_path( 'inc/data/scholarships-task03-data.php' );

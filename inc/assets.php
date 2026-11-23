@@ -358,6 +358,7 @@ function lfa_enqueue_assets(): void {
 	if ( $is_admin_screen ) {
 		wp_dequeue_style( 'lfa-main-style' );
 		wp_dequeue_style( 'lfa-theme-style' );
+		wp_enqueue_media();
 
 		wp_enqueue_style(
 			'lfa-admin-portal',
@@ -368,9 +369,17 @@ function lfa_enqueue_assets(): void {
 		wp_enqueue_script(
 			'lfa-admin-portal',
 			get_template_directory_uri() . '/assets/js/admin-portal.js',
-			[],
+			[ 'jquery' ],
 			file_exists( get_template_directory() . '/assets/js/admin-portal.js' ) ? filemtime( get_template_directory() . '/assets/js/admin-portal.js' ) : '1.0.0',
 			true
+		);
+		wp_localize_script(
+			'lfa-admin-portal',
+			'lfaPortalData',
+			[
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce'    => wp_create_nonce( 'lfa_portal_nonce' ),
+			]
 		);
 		return;
 	}

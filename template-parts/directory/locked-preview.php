@@ -233,12 +233,25 @@ if ($type === 'business') {
                     ],
                 ];
 
+                $biz_imgs = [
+                    'Technology & IT'             => 'biz-technology.jpg',
+                    'Healthcare & Wellness'       => 'biz-healthcare.jpg',
+                    'Finance & Investment'        => 'biz-prof-services.jpg',
+                    'Consulting & Professional'   => 'biz-prof-services.jpg',
+                    'Education & Training'        => 'biz-small-biz.jpg',
+                    'Real Estate & Construction'  => 'biz-real-estate.jpg',
+                ];
                 foreach ($dummy_businesses as $biz) :
+                    $b_img = $biz_imgs[$biz['category']] ?? 'biz-small-biz.jpg';
+                    $b_img_url = get_template_directory_uri() . '/assets/images/' . $b_img;
                 ?>
                 <article class="lfa-biz-card lfa-synthetic-card">
                     <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;">
-                        <div style="width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#0F2942 0%,#1a3d60 100%);color:#C6933D;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;border:1px solid rgba(198,147,61,0.3);box-shadow:0 3px 8px rgba(0,0,0,0.08);">
-                            <?php echo esc_html($biz['initial']); ?>
+                        <div style="width:56px;height:56px;border-radius:12px;overflow:hidden;position:relative;background:#0F2942;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,0.08);border:1px solid rgba(198,147,61,0.3);">
+                            <img src="<?php echo esc_url($b_img_url); ?>" alt="<?php echo esc_attr($biz['category']); ?>" style="width:100%;height:100%;object-fit:cover;display:block;filter:blur(2px);transform:scale(1.15);">
+                            <div style="position:absolute;inset:0;background:rgba(15,41,66,0.45);display:flex;align-items:center;justify-content:center;color:#C6933D;font-weight:700;font-size:17px;">
+                                <?php echo esc_html($biz['initial']); ?>
+                            </div>
                         </div>
                         <div style="flex:1;">
                             <span class="small-pill" style="display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;background:#eff6ff;color:#1d4ed8;margin-bottom:6px;">
@@ -343,14 +356,21 @@ if ($type === 'business') {
                     ],
                 ];
 
+                $alum_idx = 1;
                 foreach ($dummy_alumni as $alum) :
+                    $img_num = sprintf('%02d', $alum_idx);
+                    $alum_img = get_template_directory_uri() . '/assets/images/alumni-' . $img_num . '.jpg';
+                    $alum_idx = ($alum_idx % 8) + 1;
                 ?>
                 <div class="directory-profile-card lfa-synthetic-card">
-                    <div class="profile-media-wrapper">
-                        <div class="profile-media-placeholder" style="background:linear-gradient(135deg, #0F2942 0%, #1e4265 100%);color:#C6933D;display:flex;align-items:center;justify-content:center;height:180px;border-radius:8px 8px 0 0;font-size:28px;font-weight:700;">
-                            <span><?php echo esc_html($alum['initial']); ?></span>
+                    <div class="profile-media-wrapper" style="position:relative; height:180px; overflow:hidden; border-radius:8px 8px 0 0; background:#0F2942;">
+                        <img src="<?php echo esc_url($alum_img); ?>" alt="<?php echo esc_attr($alum['name']); ?>" style="width:100%; height:100%; object-fit:cover; display:block; filter:blur(4px); transform:scale(1.1);">
+                        <div style="position:absolute; inset:0; background:rgba(15,41,66,0.4); display:flex; align-items:center; justify-content:center;">
+                            <span style="width:48px; height:48px; border-radius:50%; background:rgba(15,41,66,0.85); backdrop-filter:blur(4px); color:#C6933D; border:2px solid rgba(198,147,61,0.5); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; box-shadow:0 4px 10px rgba(0,0,0,0.15);">
+                                <?php echo esc_html($alum['initial']); ?>
+                            </span>
                         </div>
-                        <span class="profile-batch-badge">Class of <?php echo esc_html($alum['batch']); ?></span>
+                        <span class="profile-batch-badge" style="position:absolute; bottom:10px; right:10px; z-index:2;">Class of <?php echo esc_html($alum['batch']); ?></span>
                     </div>
 
                     <div class="profile-card-body">

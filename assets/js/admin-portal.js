@@ -286,6 +286,164 @@
 		}
 	}
 
+	// ==========================================
+	// Dynamic Leadership Management Controller
+	// ==========================================
+	window.lfaFilterLeadership = function(category, btnEl) {
+		const rows = document.querySelectorAll('.lfa-officer-row');
+		rows.forEach(r => {
+			const comm = r.getAttribute('data-committee') || '';
+			const title = (r.querySelector('td:nth-child(3)') ? r.querySelector('td:nth-child(3)').textContent : '').toLowerCase();
+			if (category === 'all') {
+				r.style.display = '';
+			} else if (category === 'President') {
+				if (comm === 'President' || (title.includes('president') && !title.includes('vice'))) {
+					r.style.display = '';
+				} else {
+					r.style.display = 'none';
+				}
+			} else {
+				if (comm.toLowerCase() === category.toLowerCase()) {
+					r.style.display = '';
+				} else {
+					r.style.display = 'none';
+				}
+			}
+		});
+
+		if (btnEl) {
+			document.querySelectorAll('.btn-filter-pill').forEach(b => b.classList.remove('active'));
+			btnEl.classList.add('active');
+		}
+	};
+
+	window.lfaPreviewPhoto = function(url) {
+		const previewBox = document.getElementById('lfa-form-photo-preview');
+		if (!previewBox) return;
+		if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/'))) {
+			previewBox.innerHTML = '<img src="' + encodeURI(url) + '" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentElement.innerHTML=\'<span style=\\\'font-size:10px;color:#EF4444;\\\'>Invalid</span>\';">';
+		} else {
+			previewBox.innerHTML = '<span style="font-size:10px;color:#94A3B8;">No Pic</span>';
+		}
+	};
+
+	window.lfaOpenMediaUploader = function() {
+		if (typeof wp !== 'undefined' && wp.media) {
+			const frame = wp.media({
+				title: 'Select or Upload Leadership Portrait',
+				button: { text: 'Use This Portrait' },
+				multiple: false
+			});
+			frame.on('select', function() {
+				const attachment = frame.state().get('selection').first().toJSON();
+				const photoInput = document.getElementById('lfa-form-photo-url');
+				if (photoInput && attachment.url) {
+					photoInput.value = attachment.url;
+					window.lfaPreviewPhoto(attachment.url);
+				}
+			});
+			frame.open();
+		} else {
+			const manualUrl = prompt('Enter image URL directly:');
+			if (manualUrl) {
+				const photoInput = document.getElementById('lfa-form-photo-url');
+				if (photoInput) {
+					photoInput.value = manualUrl;
+					window.lfaPreviewPhoto(manualUrl);
+				}
+			}
+		}
+	};
+
+	window.lfaEditOfficer = function(id) {
+		const row = document.querySelector(`.lfa-officer-row[data-id="${id}"]`);
+		if (!row) return;
+
+		let officer = null;
+		try {
+			officer = JSON.parse(row.getAttribute('data-officer'));
+		} catch (e) {
+			console.error('Error parsing officer JSON', e);
+		}
+		if (!officer) return;
+
+		// Populate form fields
+		const elId = document.getElementById('lfa-form-id');
+		const elComm = document.getElementById('lfa-form-committee');
+		const elTitle = document.getElementById('lfa-form-title');
+		const elName = document.getElementById('lfa-form-name');
+		const elPhoto = document.getElementById('lfa-form-photo-url');
+		const elEmail = document.getElementById('lfa-form-email');
+		const elLinkedin = document.getElementById('lfa-form-linkedin');
+		const elOrg = document.getElementById('lfa-form-org-level');
+		const elStart = document.getElementById('lfa-form-term-start');
+		const elEnd = document.getElementById('lfa-form-term-end');
+		const elOrder = document.getElementById('lfa-form-sort-order');
+		const elCurrent = document.getElementById('lfa-form-is-current');
+		const elBio = document.getElementById('lfa-form-biography');
+
+		if (elId) elId.value = officer.id || 0;
+		if (elComm) elComm.value = officer.committee || 'Executive Council';
+		if (elTitle) elTitle.value = officer.title || '';
+		if (elName) elName.value = officer.name || '';
+		if (elPhoto) elPhoto.value = officer.photo_url || '';
+		if (elEmail) elEmail.value = officer.email || '';
+		if (elLinkedin) elLinkedin.value = officer.linkedin_url || '';
+		if (elOrg) elOrg.value = officer.org_level || 'north_america';
+		if (elStart) elStart.value = officer.term_start_year || new Date().getFullYear();
+		if (elEnd) elEnd.value = officer.term_end_year || '';
+		if (elOrder) elOrder.value = officer.sort_order || 1;
+		if (elCurrent) elCurrent.checked = Boolean(Number(officer.is_current));
+		if (elBio) elBio.value = officer.biography || '';
+
+		window.lfaPreviewPhoto(officer.photo_url || '');
+
+		// Update UI titles & state
+		const titleEl = document.getElementById('lfa-officer-form-title');
+		const subtitleEl = document.getElementById('lfa-officer-form-subtitle');
+		const submitBtn = document.getElementById('lfa-officer-submit-btn');
+		const cancelBtn = document.getElementById('lfa-cancel-edit-btn');
+
+		if (titleEl) titleEl.textContent = 'Edit Leadership Member: ' + (officer.name || ('#' + officer.id));
+		if (subtitleEl) subtitleEl.textContent = 'Update role/committee, portrait, tenure, or contact credentials.';
+		if (submitBtn) submitBtn.textContent = 'Update Leadership Record';
+		if (cancelBtn) cancelBtn.style.display = 'inline-block';
+
+		// Highlight editor card & scroll
+		const card = document.getElementById('lfa-leadership-editor-card');
+		if (card) {
+			card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			card.style.boxShadow = '0 0 0 4px rgba(198, 147, 61, 0.4)';
+			setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+		}
+	};
+
+	window.lfaResetOfficerForm = function() {
+		const form = document.getElementById('lfa-officer-form');
+		if (!form) return;
+		form.reset();
+		const elId = document.getElementById('lfa-form-id');
+		const elStart = document.getElementById('lfa-form-term-start');
+		const elEnd = document.getElementById('lfa-form-term-end');
+		const elOrder = document.getElementById('lfa-form-sort-order');
+		const elCurrent = document.getElementById('lfa-form-is-current');
+		const titleEl = document.getElementById('lfa-officer-form-title');
+		const subtitleEl = document.getElementById('lfa-officer-form-subtitle');
+		const submitBtn = document.getElementById('lfa-officer-submit-btn');
+		const cancelBtn = document.getElementById('lfa-cancel-edit-btn');
+
+		if (elId) elId.value = '0';
+		if (elStart) elStart.value = new Date().getFullYear();
+		if (elEnd) elEnd.value = '';
+		if (elOrder) elOrder.value = '1';
+		if (elCurrent) elCurrent.checked = true;
+		if (titleEl) titleEl.textContent = 'Add New Leadership Member';
+		if (subtitleEl) subtitleEl.textContent = 'Assign to Executive Council, Board of Trustees, Advisory Council, or President.';
+		if (submitBtn) submitBtn.textContent = 'Save Leadership Record';
+		if (cancelBtn) cancelBtn.style.display = 'none';
+		window.lfaPreviewPhoto('');
+	};
+
 	// Expose public methods
 	window.lfaAdmin = {
 		showToast: showToast,

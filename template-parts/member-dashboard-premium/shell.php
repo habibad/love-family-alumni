@@ -67,13 +67,20 @@ $completeness    = class_exists( 'LFA_Profile' ) ? LFA_Profile::calculate_comple
 $has_avatar      = class_exists( 'LFA_Media' ) ? LFA_Media::has_avatar( $uid ) : false;
 $avatar_url      = class_exists( 'LFA_Media' ) ? LFA_Media::get_avatar_url( $uid ) : '';
 
-// Early Server-Side Reconciliation on Return from Stripe
-$incoming_session = sanitize_text_field( wp_unslash( $_GET['payment_session_id'] ?? $_GET['session_id'] ?? '' ) );
+// Early Server-Side Reconciliation on Return from Checkout (PayPal or Stripe)
+// A cancelled checkout must never be "reconciled" — PayPal appends ?token= to the cancel URL too.
+$payment_cancelled = ! empty( $_GET['payment_cancelled'] );
+$incoming_session = $payment_cancelled ? '' : sanitize_text_field( wp_unslash( $_GET['payment_session_id'] ?? $_GET['session_id'] ?? $_GET['token'] ?? '' ) );
+$incoming_gw      = sanitize_key( wp_unslash( $_GET['gateway'] ?? '' ) );
 $session_reconciled = false;
 $reconcile_msg = '';
-if ( ! empty( $incoming_session ) && class_exists( 'LFA_Payment_Reconciliation' ) && $uid > 0 ) {
+if ( ! empty( $incoming_session ) && $uid > 0 ) {
     $recon_ctx = sanitize_key( wp_unslash( $_GET['context'] ?? '' ) );
-    $recon_res = LFA_Payment_Reconciliation::settle_stripe_session( $incoming_session, $uid, $recon_ctx );
+    if ( $incoming_gw === 'paypal' || (!str_starts_with( $incoming_session, 'cs_test_' ) && !str_starts_with( $incoming_session, 'cs_' )) ) {
+        $recon_res = class_exists( 'LFA_Payment_Service' ) ? LFA_Payment_Service::capture_and_settle( $incoming_session, $uid, '', $recon_ctx ) : ['success' => false];
+    } elseif ( class_exists( 'LFA_Payment_Reconciliation' ) ) {
+        $recon_res = LFA_Payment_Reconciliation::settle_stripe_session( $incoming_session, $uid, $recon_ctx );
+    }
     if ( ! empty( $recon_res['success'] ) ) {
         $session_reconciled = true;
         $reconcile_msg = $recon_res['message'] ?? 'Payment verified and settled.';
@@ -86,17 +93,36 @@ $lfa_policy      = class_exists( 'LFA_Membership' ) ? LFA_Membership::get_policy
 $is_couple           = false;
 $couple_unconfigured = false;
 
-$paypal_enabled   = class_exists( 'LFA_PayPal_Settings' ) && LFA_PayPal_Settings::is_payments_enabled();
-$paypal_client_id = class_exists( 'LFA_PayPal_Settings' ) ? LFA_PayPal_Settings::get_client_id() : '';
-$paypal_mode      = class_exists( 'LFA_PayPal_Settings' ) ? LFA_PayPal_Settings::get_mode() : 'sandbox';
+$paypal_enabled   = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::is_paypal_enabled() : (class_exists( 'LFA_PayPal_Settings' ) && LFA_PayPal_Settings::is_payments_enabled());
+$paypal_client_id = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::get_paypal_client_id() : (class_exists( 'LFA_PayPal_Settings' ) ? LFA_PayPal_Settings::get_client_id() : '');
+$paypal_mode      = class_exists( 'LFA_Gateway_Settings' ) ? (LFA_Gateway_Settings::get_settings()['paypal_mode'] ?? 'sandbox') : (class_exists( 'LFA_PayPal_Settings' ) ? LFA_PayPal_Settings::get_mode() : 'sandbox');
+$is_live_global   = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::is_global_live_payments_enabled() : false;
+$stripe_mode      = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::get_stripe_mode() : 'test';
 
 $orchestrator_overview = class_exists( 'LFA_Payment_Orchestrator' ) ? LFA_Payment_Orchestrator::get_status_overview() : [];
+
+// Conference context (dynamic — any published conference, not just 2027)
+$lfa_registrable_confs = class_exists( 'LFA_Conference' ) ? LFA_Conference::get_registrable_conferences() : [];
+$lfa_upcoming_confs    = class_exists( 'LFA_Conference' ) ? LFA_Conference::get_upcoming_conferences() : [];
+$lfa_feat_conf         = $lfa_registrable_confs[0] ?? ( $lfa_upcoming_confs[0] ?? null );
+$lfa_feat_details      = ( $lfa_feat_conf && ! empty( $lfa_feat_conf->details_json ) ) ? ( json_decode( $lfa_feat_conf->details_json, true ) ?: [] ) : [];
+$lfa_feat_year         = ( $lfa_feat_conf && ! empty( $lfa_feat_conf->starts_at ) ) ? substr( $lfa_feat_conf->starts_at, 0, 4 ) : '';
+$lfa_feat_dates        = $lfa_feat_conf ? LFA_Conference::format_date_range( $lfa_feat_conf ) : 'Dates to be announced';
+$lfa_feat_theme        = $lfa_feat_conf ? (string) $lfa_feat_conf->theme : '';
+$lfa_feat_verse        = $lfa_feat_conf ? (string) $lfa_feat_conf->verse : '';
+$lfa_feat_title        = $lfa_feat_conf ? (string) $lfa_feat_conf->title : 'Upcoming Conference';
+$lfa_feat_location     = ( $lfa_feat_conf && $lfa_feat_conf->location_summary ) ? (string) $lfa_feat_conf->location_summary : 'To be announced';
+$lfa_feat_keynote      = ! empty( $lfa_feat_details['keynote_speaker'] ) ? (string) $lfa_feat_details['keynote_speaker'] : 'To be announced';
 $enabled_gateways      = class_exists( 'LFA_Payment_Orchestrator' ) ? LFA_Payment_Orchestrator::get_enabled_gateways() : [];
 $stripe_ready          = !empty( $enabled_gateways['stripe'] );
 $paypal_ready          = !empty( $enabled_gateways['paypal'] );
 $default_gateway       = class_exists( 'LFA_Gateway_Settings' ) ? LFA_Gateway_Settings::get_default_testing_gateway() : 'stripe';
 $user_entitlements     = class_exists( 'LFA_Payment_Entitlements' ) ? LFA_Payment_Entitlements::get_user_entitlements( $uid ) : [];
 $is_test_paid          = !empty( $user_entitlements['is_test_paid'] );
+
+$is_stripe_live   = ( $stripe_mode === 'live' && $is_live_global );
+$is_paypal_live   = ( $paypal_mode === 'live' && $is_live_global );
+$is_any_test_mode = ( ( $stripe_ready && ! $is_stripe_live ) || ( $paypal_ready && ! $is_paypal_live ) );
 
 $active_unpaid_inv = null;
 foreach ( $lfa_invoices as $inv ) {
@@ -121,8 +147,6 @@ if ( $active_unpaid_inv && class_exists( 'LFA_Payment_Service' ) ) {
 }
 
 $my_businesses   = class_exists( 'LFA_Business' ) ? LFA_Business::get_user_businesses( $uid ) : [];
-$my_scholarships = class_exists( 'LFA_Scholarship' ) ? LFA_Scholarship::get_user_applications( $uid ) : [];
-$all_programs    = class_exists( 'LFA_Scholarship' ) ? LFA_Scholarship::get_all_programs() : [];
 
 $unread_notifications_count = class_exists( 'LFA_Notifications' ) ? LFA_Notifications::get_unread_count( $uid ) : 0;
 $my_notifications           = class_exists( 'LFA_Notifications' ) ? LFA_Notifications::get_user_notifications( $uid ) : [];
@@ -162,10 +186,9 @@ if ( $site_logo_id ) {
     <a href="#profile" class="nav-link" data-route="profile"><span class="ico" data-icon="user"></span><span>My Profile</span></a>
     <a href="#dues" class="nav-link" data-route="dues"><span class="ico" data-icon="wallet"></span><span>Dues & Receipts</span></a>
     <div class="nav-label nav-label-second">COMMUNITY</div>
-    <a href="#conference" class="nav-link" data-route="conference"><span class="ico" data-icon="calendar"></span><span>2027 Conference</span></a>
+    <a href="#conference" class="nav-link" data-route="conference"><span class="ico" data-icon="calendar"></span><span>Conferences</span></a>
     <a href="#volunteers" class="nav-link" data-route="volunteers"><span class="ico" data-icon="heart"></span><span>Volunteers</span></a>
     <a href="#businesses" class="nav-link" data-route="businesses"><span class="ico" data-icon="building"></span><span>My Businesses</span></a>
-    <a href="#scholarships" class="nav-link" data-route="scholarships"><span class="ico" data-icon="award"></span><span>Scholarships</span></a>
     <div class="nav-label nav-label-second">PREFERENCES</div>
     <a href="#settings" class="nav-link" data-route="settings"><span class="ico" data-icon="gear"></span><span>Account Settings</span></a>
     <?php if ( $can_view_admin ) : ?>
@@ -208,20 +231,36 @@ if ( $site_logo_id ) {
     </div>
   </header>
 
-  <?php if ( $stripe_ready ) : ?>
-    <aside class="stripe-test-banner" role="status" aria-label="Payment Gateway Notice" style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#92400e;flex-wrap:wrap;gap:8px;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="display:inline-block;background:#f59e0b;color:#fff;font-weight:800;padding:2px 8px;border-radius:4px;font-size:11px;letter-spacing:0.5px;">STRIPE TEST MODE</span>
-        <span><strong>NO REAL MONEY CHARGED.</strong> Payment testing is active with Stripe Test Mode. Use official Stripe test cards.</span>
-      </div>
-      <span style="font-family:monospace;font-size:11px;background:#fef3c7;padding:3px 8px;border-radius:4px;border:1px solid #fde68a;">Stripe Checkout &bull; Test Gateway</span>
-    </aside>
+  <?php if ( $is_any_test_mode ) : ?>
+    <?php if ( $stripe_ready && $paypal_ready ) : ?>
+      <aside class="stripe-test-banner" role="status" aria-label="Payment Gateway Notice" style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#92400e;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="display:inline-block;background:#2563eb;color:#fff;font-weight:800;padding:2px 8px;border-radius:4px;font-size:11px;letter-spacing:0.5px;">SANDBOX / TEST MODE ACTIVE</span>
+          <span><strong>NO REAL MONEY CHARGED.</strong> Both PayPal Sandbox and Stripe Test checkouts are enabled for testing.</span>
+        </div>
+        <span style="font-family:monospace;font-size:11px;background:#fef3c7;padding:3px 8px;border-radius:4px;border:1px solid #fde68a;">Dual Gateways Active</span>
+      </aside>
+    <?php elseif ( $stripe_ready ) : ?>
+      <aside class="stripe-test-banner" role="status" aria-label="Payment Gateway Notice" style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#92400e;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="display:inline-block;background:#f59e0b;color:#fff;font-weight:800;padding:2px 8px;border-radius:4px;font-size:11px;letter-spacing:0.5px;">STRIPE TEST MODE</span>
+          <span><strong>NO REAL MONEY CHARGED.</strong> Payment testing is active with Stripe Test Mode. Use official Stripe test cards.</span>
+        </div>
+        <span style="font-family:monospace;font-size:11px;background:#fef3c7;padding:3px 8px;border-radius:4px;border:1px solid #fde68a;">Stripe Checkout &bull; Test Gateway</span>
+      </aside>
+    <?php elseif ( $paypal_ready ) : ?>
+      <aside class="stripe-test-banner" role="status" aria-label="Payment Gateway Notice" style="background:#eff6ff;border-bottom:1px solid #bfdbfe;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#1e40af;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="display:inline-block;background:#0284c7;color:#fff;font-weight:800;padding:2px 8px;border-radius:4px;font-size:11px;letter-spacing:0.5px;">PAYPAL SANDBOX MODE</span>
+          <span><strong>NO REAL MONEY CHARGED.</strong> Payment testing is active with PayPal Sandbox checkout.</span>
+        </div>
+        <span style="font-family:monospace;font-size:11px;background:#e0f2fe;padding:3px 8px;border-radius:4px;border:1px solid #bae6fd;">PayPal Sandbox &bull; Test Gateway</span>
+      </aside>
+    <?php endif; ?>
   <?php endif; ?>
 
-  <?php 
-  $incoming_session = sanitize_text_field( wp_unslash( $_GET['payment_session_id'] ?? $_GET['session_id'] ?? '' ) );
-  if ( ! empty( $incoming_session ) ) : ?>
-    <aside id="lfa-reconcile-banner" role="alert" style="background:<?php echo $session_reconciled ? '#dcfce7' : '#eff6ff'; ?>;border-bottom:2px solid <?php echo $session_reconciled ? '#16a34a' : '#3b82f6'; ?>;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;color:<?php echo $session_reconciled ? '#166534' : '#1e40af'; ?>;font-size:13px;flex-wrap:wrap;gap:10px;" data-session-id="<?php echo esc_attr( $incoming_session ); ?>">
+  <?php if ( ! empty( $incoming_session ) ) : ?>
+    <aside id="lfa-reconcile-banner" role="alert" style="background:<?php echo $session_reconciled ? '#dcfce7' : '#eff6ff'; ?>;border-bottom:2px solid <?php echo $session_reconciled ? '#16a34a' : '#3b82f6'; ?>;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;color:<?php echo $session_reconciled ? '#166534' : '#1e40af'; ?>;font-size:13px;flex-wrap:wrap;gap:10px;" data-session-id="<?php echo esc_attr( $incoming_session ); ?>" data-gateway="<?php echo esc_attr( $incoming_gw ); ?>">
       <div style="display:flex;align-items:center;gap:12px;">
         <?php if ( ! $session_reconciled ) : ?>
           <span class="lfa-reconcile-spinner" style="display:inline-block;width:16px;height:16px;border:2px solid #93c5fd;border-top-color:#1d4ed8;border-radius:50%;animation:lfa-spin 0.8s linear infinite;"></span>
@@ -230,11 +269,15 @@ if ( $site_logo_id ) {
           <?php if ( $session_reconciled ) : ?>
             <strong>Payment Verified!</strong> <?php echo esc_html( $reconcile_msg ?: 'Checkout session settled with server.' ); ?>
           <?php else : ?>
-            <strong>Verifying Stripe Test Payment...</strong> Reconciling checkout session <code><?php echo esc_html( substr( $incoming_session, 0, 18 ) ); ?>...</code> with server.
+            <strong>Verifying <?php echo esc_html( $incoming_gw === 'paypal' ? 'PayPal' : 'Stripe' ); ?> payment...</strong> Confirming reference <code><?php echo esc_html( substr( $incoming_session, 0, 18 ) ); ?>...</code> with the server.
           <?php endif; ?>
         </span>
       </div>
       <button type="button" onclick="document.getElementById('lfa-reconcile-banner').remove();" class="button-outline button-sm" style="background:#fff;border-color:currentColor;color:inherit;padding:3px 10px;font-size:11px;">Dismiss</button>
+    </aside>
+  <?php elseif ( $payment_cancelled ) : ?>
+    <aside role="status" style="background:#f8fafc;border-bottom:2px solid #94a3b8;padding:12px 24px;color:#334155;font-size:13px;">
+      <strong>Payment cancelled.</strong> No money was taken — your invoice is still unpaid and you can pay again anytime.
     </aside>
   <?php endif; ?>
 
@@ -363,14 +406,14 @@ if ( $site_logo_id ) {
         </article>
         <article class="metric">
           <div class="metric-head"><span>Conference Eligibility</span><span class="metric-icon purple" data-icon="calendar"></span></div>
-          <div class="metric-main">2027</div>
+          <div class="metric-main"><?php echo esc_html( $lfa_feat_year ?: '—' ); ?></div>
           <div class="metric-foot">
             <?php if ( $dues_standing === 'current' ) : ?>
-              <span class="small-pill" style="background:#e6f4ea;color:#137333;font-weight:700;">ELIGIBLE</span><span>Sept 16&ndash;19, 2027</span>
+              <span class="small-pill" style="background:#e6f4ea;color:#137333;font-weight:700;">ELIGIBLE</span><span><?php echo esc_html( $lfa_feat_dates ); ?></span>
             <?php elseif ( $dues_standing === 'expired' ) : ?>
-              <span class="small-pill soft" style="background:#fee2e2;color:#991b1b;font-weight:700;">RENEWAL REQ.</span><span>Sept 16&ndash;19, 2027</span>
+              <span class="small-pill soft" style="background:#fee2e2;color:#991b1b;font-weight:700;">RENEWAL REQ.</span><span><?php echo esc_html( $lfa_feat_dates ); ?></span>
             <?php else : ?>
-              <span class="small-pill soft" style="background:#fef3c7;color:#92400e;font-weight:700;">MEMBERSHIP REQ.</span><span>Sept 16&ndash;19, 2027</span>
+              <span class="small-pill soft" style="background:#fef3c7;color:#92400e;font-weight:700;">MEMBERSHIP REQ.</span><span><?php echo esc_html( $lfa_feat_dates ); ?></span>
             <?php endif; ?>
           </div>
         </article>
@@ -406,7 +449,7 @@ if ( $site_logo_id ) {
           <div class="quick-grid">
             <button type="button" class="quick-action" data-go="profile"><span class="quick-icon blue" data-icon="user"></span><strong>Edit profile</strong><small>Update your information</small><span class="quick-arrow">↗</span></button>
             <button type="button" class="quick-action" data-go="alumni-id"><span class="quick-icon wine" data-icon="badge"></span><strong>Digital Alumni ID</strong><small>View & copy credential</small><span class="quick-arrow">↗</span></button>
-            <button type="button" class="quick-action" data-go="conference"><span class="quick-icon gold" data-icon="calendar"></span><strong>2027 conference</strong><small>Thy Kingdom Come</small><span class="quick-arrow">↗</span></button>
+            <button type="button" class="quick-action" data-go="conference"><span class="quick-icon gold" data-icon="calendar"></span><strong>Conferences</strong><small><?php echo esc_html( count( $lfa_registrable_confs ) ? count( $lfa_registrable_confs ) . ' open for registration' : ( $lfa_feat_theme ?: 'Upcoming gatherings' ) ); ?></small><span class="quick-arrow">↗</span></button>
             <button type="button" class="quick-action" data-go="dues"><span class="quick-icon purple" data-icon="wallet"></span><strong>Dues schedule</strong><small>$100 Annual requirement</small><span class="quick-arrow">↗</span></button>
           </div>
         </section>
@@ -419,7 +462,7 @@ if ( $site_logo_id ) {
             <div class="activity-item"><div class="activity-icon" data-icon="user"></div><div><strong>Account Standing</strong><p>Status: <?php echo esc_html( ucfirst( $account_status ) ); ?> (Approved member)</p></div><span class="activity-chevron">✓</span></div>
             <div class="activity-item"><div class="activity-icon" data-icon="badge"></div><div><strong>Alumni ID Assigned</strong><p><?php echo esc_html( $alumni_id ); ?></p></div><span class="activity-chevron">✓</span></div>
             <div class="activity-item"><div class="activity-icon" data-icon="wallet"></div><div><strong>Annual Membership Dues</strong><p>Status: <?php echo esc_html( ucfirst( $dues_status ) ); ?> &middot; $100.00 / year (Phase 04)</p></div><span class="activity-chevron">→</span></div>
-            <div class="activity-item"><div class="activity-icon" data-icon="calendar"></div><div><strong>Biennial Conference</strong><p>Sept 16&ndash;19, 2027 &middot; Matthew 6:10</p></div><span class="activity-chevron">→</span></div>
+            <div class="activity-item"><div class="activity-icon" data-icon="calendar"></div><div><strong><?php echo esc_html( $lfa_feat_title ); ?></strong><p><?php echo esc_html( $lfa_feat_dates . ( $lfa_feat_verse ? ' · ' . $lfa_feat_verse : '' ) ); ?></p></div><span class="activity-chevron">→</span></div>
           </div>
         </section>
       </div>
@@ -433,11 +476,11 @@ if ( $site_logo_id ) {
           <div class="id-medallion">LFA<small>TOGETHER WE RISE</small></div>
         </section>
         <section class="conference-summary">
-          <span class="conference-eyebrow">2027 ALUMNI CONFERENCE</span>
-          <h2>“Thy Kingdom Come”</h2>
-          <p>Matthew 6:10 &middot; September 16&ndash;19, 2027</p>
-          <button type="button" data-go="conference">Explore conference <span>&rarr;</span></button>
-          <div class="conference-art">2027</div>
+          <span class="conference-eyebrow"><?php echo esc_html( strtoupper( trim( $lfa_feat_year . ' ALUMNI CONFERENCE' ) ) ); ?></span>
+          <h2><?php echo esc_html( $lfa_feat_theme ? '“' . $lfa_feat_theme . '”' : $lfa_feat_title ); ?></h2>
+          <p><?php echo esc_html( implode( ' · ', array_filter( [ $lfa_feat_verse, $lfa_feat_dates ] ) ) ); ?></p>
+          <button type="button" data-go="conference">Explore conferences <span>&rarr;</span></button>
+          <div class="conference-art"><?php echo esc_html( $lfa_feat_year ?: 'LFA' ); ?></div>
         </section>
       </div>
     </section>
@@ -727,14 +770,17 @@ if ( $site_logo_id ) {
                     <em>Couple Membership invoice pending administrator policy confirmation. No invoice issued yet.</em>
                   </td>
                 </tr>
+              <?php elseif ( ! $is_approved ) : ?>
+                <tr>
+                  <td colspan="6" style="text-align:center;padding:24px 16px;color:#64748b;">
+                    <em>No dues invoices issued yet. Your alumni membership application is currently under administrator review.</em>
+                  </td>
+                </tr>
               <?php else : ?>
                 <tr>
-                  <td><code>LFA-INV-2026-000005</code></td>
-                  <td>2026/2027 Annual Membership Dues</td>
-                  <td><?php echo esc_html( $membership_type ); ?> Membership</td>
-                  <td><strong>$100.00 USD</strong></td>
-                  <td><span class="small-pill soft" style="background:#fee2e2;color:#991b1b;">Unpaid</span></td>
-                  <td><span class="help-text">Gateway Pending</span></td>
+                  <td colspan="6" style="text-align:center;padding:24px 16px;color:#64748b;">
+                    <em>No dues invoices found.</em>
+                  </td>
                 </tr>
               <?php endif; ?>
             </tbody>
@@ -752,33 +798,56 @@ if ( $site_logo_id ) {
                   </p>
                 </div>
 
-                <?php if ( $stripe_ready ) : ?>
+                <?php if ( ! $is_any_test_mode && ( $stripe_ready || $paypal_ready ) ) : ?>
+                  <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:12px;color:#166534;">
+                    <strong>🔒 256-BIT ENCRYPTED OFFICIAL CHECKOUT</strong><br>
+                    Official dues checkout. Please choose your preferred payment method below to complete payment.
+                  </div>
+                <?php elseif ( $stripe_ready && $paypal_ready ) : ?>
+                  <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #0284c7;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:12px;color:#0369a1;">
+                    <strong>PAYMENT GATEWAYS READY (SANDBOX / TEST MODE)</strong><br>
+                    Both PayPal Sandbox and Stripe Test checkouts are available. Choose your preferred payment method below.
+                  </div>
+                <?php elseif ( $stripe_ready ) : ?>
                   <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:12px;color:#92400e;">
                     <strong>STRIPE TEST MODE — NO REAL MONEY CHARGED</strong><br>
                     You are testing dues checkout in development. Click below to proceed to Stripe hosted test checkout.
+                  </div>
+                <?php elseif ( $paypal_ready ) : ?>
+                  <div style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:12px;color:#1e40af;">
+                    <strong>PAYPAL SANDBOX MODE</strong><br>
+                    You are testing dues checkout in development. Click below to proceed to PayPal Sandbox checkout.
                   </div>
                 <?php endif; ?>
 
                 <div id="lfa-checkout-msg" style="margin-bottom:14px;font-size:13px;" hidden></div>
 
-                <?php if ( $stripe_ready ) : ?>
-                  <div style="margin-bottom:12px;">
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <?php if ( $paypal_ready ) : ?>
+                    <button type="button" id="lfa-paypal-pay-btn"
+                            class="button-dark"
+                            style="width:100%;padding:14px 20px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;background:#ffc439;border:1px solid #e0a800;color:#003087;cursor:pointer;border-radius:6px;"
+                            data-invoice-id="<?php echo esc_attr( $active_unpaid_inv->id ); ?>"
+                            data-amount="<?php echo esc_attr( number_format( $active_unpaid_inv->amount_cents / 100, 2 ) ); ?>">
+                      <span>🅿️ Pay $<?php echo esc_html( number_format( $active_unpaid_inv->amount_cents / 100, 2 ) ); ?> USD <?php echo $is_paypal_live ? 'with PayPal' : 'with PayPal Sandbox'; ?> &rarr;</span>
+                    </button>
+                  <?php endif; ?>
+
+                  <?php if ( $stripe_ready ) : ?>
                     <button type="button" id="lfa-stripe-pay-btn"
                             class="button-dark"
                             style="width:100%;padding:14px 20px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;background:#635bff;border-color:#635bff;color:#fff;cursor:pointer;border-radius:6px;"
                             data-invoice-id="<?php echo esc_attr( $active_unpaid_inv->id ); ?>"
                             data-amount="<?php echo esc_attr( number_format( $active_unpaid_inv->amount_cents / 100, 2 ) ); ?>">
-                      <svg width="18" height="18" viewBox="0 0 40 40" fill="none" style="vertical-align:middle;"><path d="M16.5 17.5c0-1.8 1.4-2.4 3.7-2.4 3.3 0 7.5 1.1 10.8 2.8V7.3c-3.6-1.5-7.3-2.1-10.8-2.1C11.1 5.2 5 9.8 5 18c0 12.8 17.5 10.7 17.5 16.3 0 2.2-1.9 2.9-4.5 2.9-3.9 0-8.9-1.6-12.7-3.8v10.8c4.3 1.9 8.7 2.6 12.7 2.6C27.3 46.8 34 42.4 34 33.7c0-13.6-17.5-11.2-17.5-16.2z" fill="#fff"/></svg>
-                      Pay $<?php echo esc_html( number_format( $active_unpaid_inv->amount_cents / 100, 2 ) ); ?> USD with Stripe Test Checkout &rarr;
+                      <svg width="18" height="18" viewBox="0 0 40 40" fill="none" style="vertical-align:middle;"><path d="M16.5 17.5c0-1.8 1.4-2.4 3.7-2.4 3.3 0 7.5 1.1 10.8 2.8V7.3c-3.6-1.5-7.3-2.1-10.8-2.1C11.1 5.2 5 9.8 5 18c0 12.8 17.5 10.7 17.5 16.3 0 2.2-1.9 2.9-4.5 2.9-3.9 0-8.9-1.6-12.7-3.8v10.8c4.3 1.9 8.7 2.6 12.7 2.6C27.3 46.8 34 42.4 34 33.7c0-13.6-17.5-11.2-17.2z" fill="#fff"/></svg>
+                      Pay $<?php echo esc_html( number_format( $active_unpaid_inv->amount_cents / 100, 2 ) ); ?> USD <?php echo $is_stripe_live ? 'with Debit / Credit Card (Stripe)' : 'with Stripe Test Checkout'; ?> &rarr;
                     </button>
-                  </div>
-                <?php endif; ?>
+                  <?php endif; ?>
+                </div>
 
                 <?php if ( $paypal_ready && !empty( $paypal_client_id ) ) : ?>
-                  <div style="<?php echo $stripe_ready ? 'margin-top:16px;padding-top:16px;border-top:1px dashed #cbd5e1;' : ''; ?>">
-                    <?php if ( $stripe_ready ) : ?>
-                      <div style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:8px;text-align:center;">&mdash; OR PAY VIA PAYPAL SANDBOX &mdash;</div>
-                    <?php endif; ?>
+                  <div style="margin-top:16px;padding-top:16px;border-top:1px dashed #cbd5e1;">
+                    <div style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:8px;text-align:center;">&mdash; OR PAY VIA PAYPAL SMART BUTTONS &mdash;</div>
                     <div id="lfa-paypal-msg" style="margin-bottom:12px;font-size:13px;" hidden></div>
                     <div id="lfa-paypal-button-container"
                          data-invoice-id="<?php echo esc_attr( $active_unpaid_inv->id ); ?>"
@@ -796,6 +865,21 @@ if ( $site_logo_id ) {
                 <strong>Policy Notice:</strong> <?php echo esc_html( $invoice_val['error'] ); ?>
               </div>
             <?php endif; ?>
+          <?php elseif ( ! $is_approved ) : ?>
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;padding:20px 24px;border-radius:10px;margin-bottom:16px;font-size:13px;color:#92400e;">
+              <div style="display:flex;align-items:flex-start;gap:12px;">
+                <span style="font-size:22px;line-height:1;">⏳</span>
+                <div>
+                  <strong style="font-size:15px;color:#92400e;display:block;margin-bottom:4px;">Application Pending Administrator Review</strong>
+                  <p style="margin:0 0 8px 0;line-height:1.5;color:#78350f;">
+                    Thank you for registering! Your alumni membership application has been received and is currently under review by the Executive Secretariat.
+                  </p>
+                  <p style="margin:0;line-height:1.5;color:#92400e;font-size:12px;">
+                    <strong>What happens next:</strong> Once an administrator reviews and approves your alumni affiliation, your official Alumni ID and <strong>$100.00 USD annual dues invoice</strong> will automatically appear right here, enabling instant online checkout via <strong>PayPal</strong> and <strong>Credit / Debit Card (Stripe)</strong>.
+                  </p>
+                </div>
+              </div>
+            </div>
           <?php elseif ( ! empty( $lfa_invoices ) ) : ?>
             <div style="background:#f0fdf4;padding:16px;border-radius:8px;border:1px solid #bbf7d0;color:#166534;">
               <strong>All Dues Paid:</strong> You have no outstanding invoices. Your membership is in Good Standing.
@@ -805,44 +889,94 @@ if ( $site_logo_id ) {
       </div>
     </section>
 
-    <!-- View 6: 2027 Conference -->
+    <!-- View 6: Conferences -->
     <section class="view" id="conference" data-view="conference" hidden>
       <div class="sub-intro">
         <span class="overline">ALUMNI GATHERINGS</span>
-        <h1>2027 Conference</h1>
-        <p>Official biennial gathering of The Love Family Alumni &mdash; North America Zone.</p>
-      </div>
-
-      <div class="conference-feature" style="margin-bottom:28px;">
-        <div class="conference-eyebrow">2027 LOVE FAMILY ALUMNI BIENNIAL CONFERENCE</div>
-        <h2>“Thy Kingdom Come”</h2>
-        <p style="font-weight: 700; color: #C6933D; letter-spacing: 0.05em;">Matthew 6:10</p>
-        <div class="event-facts" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-          <div><small>CONFERENCE DATE</small><strong>September 16&ndash;19, 2027</strong></div>
-          <div><small>CONFIRMED KEYNOTE</small><strong>Dr. Uche Igbokwe (U.K.)</strong></div>
-          <div><small>HOST REGION</small><strong>North America Zone</strong></div>
-          <div><small>LOCATION</small><strong>Host City TBA</strong></div>
-        </div>
+        <h1>Conferences</h1>
+        <p>Official gatherings of The Love Family Alumni &mdash; North America Zone. Register for any conference that is open and manage your passes here.</p>
       </div>
 
       <?php
       $my_conf_regs = [];
+      $my_active_conf_ids = [];
       if ( class_exists( 'LFA_Conference' ) && $uid > 0 ) {
           global $wpdb;
           $t_creg = LFA_Conference::table_registrations();
           $t_cinv = LFA_Conference::table_invoices();
+          $t_conf = LFA_Conference::table_conferences();
           $my_conf_regs = $wpdb->get_results( $wpdb->prepare(
-              "SELECT r.*, i.id as invoice_id, i.invoice_number, i.status as invoice_status, i.amount_cents as invoice_amount_cents
+              "SELECT r.*, i.id as invoice_id, i.invoice_number, i.status as invoice_status, i.amount_cents as invoice_amount_cents,
+                      c.title as conference_title, c.slug as conference_slug
                FROM {$t_creg} r
                LEFT JOIN {$t_cinv} i ON r.id = i.registration_id
+               LEFT JOIN {$t_conf} c ON c.id = r.conference_id
                WHERE r.owner_user_id = %d
                ORDER BY r.id DESC",
               $uid
           ) );
+          foreach ( $my_conf_regs as $mr ) {
+              if ( in_array( $mr->status, [ 'confirmed', 'awaiting_payment', 'payment_pending_verification' ], true ) ) {
+                  $my_active_conf_ids[ (int) $mr->conference_id ] = $mr->status;
+              }
+          }
       }
-      $conf_obj = class_exists( 'LFA_Conference' ) ? LFA_Conference::get_conference() : null;
-      $conf_open = $conf_obj && $conf_obj->registration_status === 'open';
       ?>
+
+      <?php if ( $lfa_feat_conf ) : ?>
+      <div class="conference-feature" style="margin-bottom:28px;">
+        <div class="conference-eyebrow"><?php echo esc_html( strtoupper( $lfa_feat_title ) ); ?></div>
+        <?php if ( $lfa_feat_theme ) : ?><h2>“<?php echo esc_html( $lfa_feat_theme ); ?>”</h2><?php endif; ?>
+        <?php if ( $lfa_feat_verse ) : ?><p style="font-weight: 700; color: #C6933D; letter-spacing: 0.05em;"><?php echo esc_html( $lfa_feat_verse ); ?></p><?php endif; ?>
+        <div class="event-facts" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div><small>CONFERENCE DATE</small><strong><?php echo esc_html( $lfa_feat_dates ); ?></strong></div>
+          <div><small>KEYNOTE</small><strong><?php echo esc_html( $lfa_feat_keynote ); ?></strong></div>
+          <div><small>LOCATION</small><strong><?php echo esc_html( $lfa_feat_location ); ?></strong></div>
+          <div><small>REGISTRATION</small><strong><?php echo esc_html( LFA_Conference::get_registration_state( $lfa_feat_conf )['label'] ); ?></strong></div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+      <div class="content-panel" style="margin-bottom:28px;">
+        <div class="form-heading" style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>Open for Registration</h2>
+          <a href="<?php echo esc_url( home_url( '/conference/' ) ); ?>" class="button-outline button-sm" target="_blank">All conferences ↗</a>
+        </div>
+        <?php if ( empty( $lfa_registrable_confs ) ) : ?>
+          <p style="color:#64748b;margin:0;">No conference is currently accepting registrations. You will be able to register here as soon as the organizers open registration.</p>
+        <?php else : ?>
+          <div style="display:grid;gap:14px;">
+            <?php foreach ( $lfa_registrable_confs as $oc ) :
+              $oc_state   = LFA_Conference::get_registration_state( $oc );
+              $oc_prices  = array_map( static fn( $t ) => (int) $t->amount_cents, $oc_state['tickets'] );
+              $oc_from    = $oc_prices ? '$' . number_format( min( $oc_prices ) / 100, 2 ) : '';
+              $oc_url     = LFA_Conference::get_conference_url( $oc );
+              $oc_mine    = $my_active_conf_ids[ (int) $oc->id ] ?? '';
+            ?>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid #e2e8f0;border-radius:10px;padding:16px 18px;background:#fff;">
+                <div>
+                  <strong style="display:block;color:#0a203a;font-size:15px;"><?php echo esc_html( $oc->title ); ?></strong>
+                  <span style="color:#64748b;font-size:13px;">
+                    <?php echo esc_html( implode( ' · ', array_filter( [ LFA_Conference::format_date_range( $oc ), $oc->location_summary, $oc_from ? 'From ' . $oc_from . ' USD' : '' ] ) ) ); ?>
+                  </span>
+                  <?php if ( ! empty( $oc->registration_closes_at ) ) : ?>
+                    <span style="display:block;color:#92400e;font-size:12px;font-weight:600;margin-top:4px;">Deadline: <?php echo esc_html( wp_date( 'M j, Y', strtotime( $oc->registration_closes_at ) ) ); ?></span>
+                  <?php endif; ?>
+                </div>
+                <?php if ( $oc_mine === 'confirmed' ) : ?>
+                  <span class="small-pill" style="background:#dcfce7;color:#166534;font-weight:700;">✓ Registered</span>
+                <?php elseif ( $oc_mine ) : ?>
+                  <span class="small-pill" style="background:#fef3c7;color:#92400e;font-weight:700;">Payment pending — see below</span>
+                <?php elseif ( $dues_standing === 'current' ) : ?>
+                  <a href="<?php echo esc_url( $oc_url . '#conference-registration' ); ?>" class="button-dark button-sm">Register &rarr;</a>
+                <?php else : ?>
+                  <button type="button" class="button-dark button-sm" data-go="dues" style="background:#d97706;border-color:#b45309;">Activate Membership to Register</button>
+                <?php endif; ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
 
       <div class="content-panel">
         <div class="form-heading" style="display:flex;justify-content:space-between;align-items:center;">
@@ -859,6 +993,7 @@ if ( $site_logo_id ) {
             <table>
               <thead>
                 <tr>
+                  <th>Conference</th>
                   <th>Registration No</th>
                   <th>Category</th>
                   <th>Fee Snapshot</th>
@@ -874,6 +1009,7 @@ if ( $site_logo_id ) {
                   $display_conf_status = $is_conf_paid ? 'confirmed' : $cr->status;
                 ?>
                   <tr>
+                    <td><strong><?php echo esc_html( $cr->conference_title ?: '—' ); ?></strong></td>
                     <td><strong><code><?php echo esc_html( $cr->registration_number ); ?></code></strong></td>
                     <td><?php echo esc_html( $cr->ticket_name_snapshot ); ?></td>
                     <td><strong>$<?php echo esc_html( $cr_amount ); ?> <?php echo esc_html( $cr->currency ); ?></strong></td>
@@ -890,13 +1026,28 @@ if ( $site_logo_id ) {
                           <span class="small-pill" style="background:#e0f2fe;color:#0369a1;font-size:10px;margin-left:4px;font-weight:700;">TEST PASS</span>
                         <?php endif; ?>
                       <?php elseif ( $stripe_ready || $paypal_ready ) : ?>
-                        <button type="button" class="button-dark button-sm lfa-conf-checkout-btn"
-                                data-invoice-id="<?php echo esc_attr( $cr->invoice_id ?? $cr->id ); ?>"
-                                data-reg-id="<?php echo esc_attr( $cr->id ); ?>"
-                                data-amount="<?php echo esc_attr( $cr_amount ); ?>"
-                                style="background:#0f2942;">
-                          Pay Online ($<?php echo esc_html( $cr_amount ); ?>) &rarr;
-                        </button>
+                        <div style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                          <?php if ( $paypal_ready ) : ?>
+                            <button type="button" class="button-dark button-sm lfa-conf-checkout-btn"
+                                    data-invoice-id="<?php echo esc_attr( $cr->invoice_id ?? $cr->id ); ?>"
+                                    data-reg-id="<?php echo esc_attr( $cr->id ); ?>"
+                                    data-amount="<?php echo esc_attr( $cr_amount ); ?>"
+                                    data-gateway="paypal"
+                                    style="background:#ffc439;border:1px solid #e0a800;color:#003087;font-weight:700;display:inline-flex;align-items:center;gap:4px;padding:6px 12px;cursor:pointer;">
+                              <span>🅿️ PayPal ($<?php echo esc_html( $cr_amount ); ?>) &rarr;</span>
+                            </button>
+                          <?php endif; ?>
+                          <?php if ( $stripe_ready ) : ?>
+                            <button type="button" class="button-dark button-sm lfa-conf-checkout-btn"
+                                    data-invoice-id="<?php echo esc_attr( $cr->invoice_id ?? $cr->id ); ?>"
+                                    data-reg-id="<?php echo esc_attr( $cr->id ); ?>"
+                                    data-amount="<?php echo esc_attr( $cr_amount ); ?>"
+                                    data-gateway="stripe"
+                                    style="background:#635bff;border:1px solid #635bff;color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:4px;padding:6px 12px;cursor:pointer;">
+                              <span>💳 Stripe ($<?php echo esc_html( $cr_amount ); ?>) &rarr;</span>
+                            </button>
+                          <?php endif; ?>
+                        </div>
                       <?php else : ?>
                         <span class="help-text">Pending Gateway</span>
                       <?php endif; ?>
@@ -908,12 +1059,12 @@ if ( $site_logo_id ) {
           </div>
         <?php else : ?>
           <div style="text-align:center;padding:32px 20px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
-            <p style="font-size:15px;color:#334155;margin:0 0 14px 0;">You do not have any registered passes for the 2027 Conference yet.</p>
+            <p style="font-size:15px;color:#334155;margin:0 0 14px 0;">You do not have any conference registrations yet.</p>
             <?php if ( $dues_standing === 'current' ) : ?>
-              <?php if ( $conf_open ) : ?>
-                <a href="<?php echo esc_url( home_url( '/conference/2027/#conference-registration' ) ); ?>" class="button-dark" style="display:inline-block;">Register for Conference &rarr;</a>
+              <?php if ( ! empty( $lfa_registrable_confs ) ) : ?>
+                <span class="small-pill soft" style="background:#dcfce7;color:#166534;font-weight:600;">Choose a conference above to register</span>
               <?php else : ?>
-                <span class="small-pill soft" style="background:#f1f5f9;color:#64748b;font-weight:600;">Registration Opening Soon &mdash; Sept 16&ndash;19, 2027</span>
+                <span class="small-pill soft" style="background:#f1f5f9;color:#64748b;font-weight:600;">Registration opening soon<?php echo $lfa_feat_conf ? ' — ' . esc_html( $lfa_feat_title ) : ''; ?></span>
               <?php endif; ?>
             <?php elseif ( $dues_standing === 'expired' ) : ?>
               <p style="color:#991b1b;font-size:13px;margin-bottom:12px;font-weight:600;">Membership expired. Renew your annual dues to register for conferences.</p>
@@ -1303,379 +1454,6 @@ if ( $site_logo_id ) {
       </script>
     </section>
 
-    <!-- View: Scholarships -->
-    <section class="view" id="scholarships" data-view="scholarships" hidden>
-      <div class="sub-intro">
-        <span class="overline">ACADEMIC &amp; STUDENT EMPOWERMENT</span>
-        <h1>Akpo Family Scholarship</h1>
-        <p>Apply for and monitor your educational support applications, academic records, and committee reviews.</p>
-      </div>
-
-      <!-- Program Overview Card -->
-      <div class="content-panel" style="margin-bottom:24px;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
-          <div>
-            <h2 style="margin:0 0 6px 0;font-size:20px;color:#0F2942;">The Akpo Family Scholarship</h2>
-            <p style="margin:0;color:#64748b;font-size:14px;">Sponsored by The Akpo Family &middot; Love Family Alumni (North America Zone)</p>
-          </div>
-          <div>
-            <?php 
-            $akpo_prog = null;
-            foreach ($all_programs as $p) {
-              if ($p->slug === 'the-akpo-family-scholarship') { $akpo_prog = $p; break; }
-            }
-            if (!$akpo_prog && !empty($all_programs)) { $akpo_prog = $all_programs[0]; }
-            $is_open = $akpo_prog && class_exists('LFA_Scholarship') && LFA_Scholarship::is_application_open($akpo_prog);
-            ?>
-            <span class="small-pill" style="<?php echo $is_open ? 'background:#e6f4ea;color:#137333;font-weight:700;' : 'background:#fee2e2;color:#991b1b;font-weight:700;'; ?>">
-              <?php echo $is_open ? 'APPLICATION WINDOW OPEN' : 'APPLICATIONS CLOSED'; ?>
-            </span>
-          </div>
-        </div>
-
-        <div style="margin-top:16px;padding:14px 18px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;font-size:13px;color:#475569;line-height:1.6;">
-          <?php if ($is_open) : ?>
-            <p style="margin:0 0 6px 0;font-weight:600;color:#15803d;">The application window is currently active. You may submit your complete application and supporting documents below.</p>
-            <p style="margin:0;">Window: <strong><?php echo esc_html($akpo_prog->application_window_start); ?></strong> to <strong><?php echo esc_html($akpo_prog->application_window_end); ?></strong> (<?php echo esc_html($akpo_prog->timezone); ?>)</p>
-          <?php else : ?>
-            <p style="margin:0 0 6px 0;font-weight:600;color:#0F2942;">Applications are currently closed.</p>
-            <p style="margin:0;">Eligibility criteria, award values, deadlines, and cycle dates are established exclusively by the Scholarship Committee. In accordance with policy, submissions remain closed until officially authorized and scheduled. You may prepare and save a draft application in the meantime.</p>
-          <?php endif; ?>
-        </div>
-
-        <?php if ( ! $is_full_member ) : ?>
-          <div style="margin-top:16px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:20px;">🔒</span>
-              <span style="font-size:13px;color:#7f1d1d;font-weight:600;">Scholarship applications require an approved alumni account in good standing with settled annual membership dues ($100.00 USD).</span>
-            </div>
-            <button type="button" class="button-dark button-sm" data-go="dues" style="background:#991b1b;border-color:#991b1b;padding:4px 12px;font-size:12px;">Pay Dues &rarr;</button>
-          </div>
-        <?php endif; ?>
-
-        <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
-          <?php if ( $is_full_member ) : ?>
-            <button type="button" class="button-dark" onclick="openNewScholarshipModal()">+ Start Scholarship Application</button>
-          <?php else : ?>
-            <button type="button" class="button-dark" style="opacity:0.6;cursor:not-allowed;" title="Requires active paid membership dues" onclick="alert('Scholarship applications are restricted to verified members in good standing. Please complete your annual membership dues.')">🔒 Start Scholarship Application (Locked)</button>
-          <?php endif; ?>
-        </div>
-      </div>
-
-      <!-- User Applications List -->
-      <div class="content-panel">
-        <div class="panel-heading" style="padding-bottom:12px;border-bottom:1px solid #f1f5f9;margin-bottom:16px;">
-          <div>
-            <div class="section-kicker">MY RECORDS</div>
-            <h2 style="font-size:18px;margin:0;">Your Scholarship Applications</h2>
-          </div>
-          <span class="section-note"><?php echo count($my_scholarships); ?> Application(s) on file</span>
-        </div>
-
-        <?php if (!empty($my_scholarships)) : ?>
-          <div style="display:flex;flex-direction:column;gap:16px;">
-            <?php foreach ($my_scholarships as $app) : 
-              $docs = class_exists('LFA_Scholarship') ? LFA_Scholarship::get_application_documents((int)$app->id) : [];
-              $status_bg = match($app->status) {
-                'submitted' => '#e0f2fe;color:#0369a1',
-                'under_review' => '#f3e8ff;color:#7e22ce',
-                'additional_info_requested' => '#fef3c7;color:#b45309',
-                'shortlisted' => '#ccfbf1;color:#0f766e',
-                'awarded' => '#dcfce7;color:#15803d',
-                'declined' => '#fee2e2;color:#b91c1c',
-                default => '#f1f5f9;color:#475569',
-              };
-            ?>
-              <div style="border:1px solid #e2e8f0;border-radius:10px;padding:20px;background:#fff;">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-                  <div>
-                    <span style="font-family:monospace;font-size:13px;font-weight:700;color:#0F2942;background:#f1f5f9;padding:3px 8px;border-radius:4px;">
-                      <?php echo esc_html($app->application_ref); ?>
-                    </span>
-                    <h3 style="margin:8px 0 2px 0;font-size:17px;color:#0F2942;"><?php echo esc_html($app->program_title); ?></h3>
-                    <div style="font-size:13px;color:#64748b;">
-                      Academic Level: <strong><?php echo esc_html(ucfirst(str_replace('_', ' ', $app->academic_level ?: 'Not specified'))); ?></strong>
-                      &middot; Institution: <strong><?php echo esc_html($app->school_name ?: 'Pending'); ?></strong>
-                      &middot; Major: <strong><?php echo esc_html($app->program_of_study ?: 'Pending'); ?></strong>
-                    </div>
-                  </div>
-                  <div>
-                    <span class="small-pill" style="background:<?php echo $status_bg; ?>;font-weight:700;">
-                      <?php echo esc_html(strtoupper(str_replace('_', ' ', $app->status))); ?>
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Committee Feedback if info requested -->
-                <?php if ($app->status === 'additional_info_requested' && !empty($app->applicant_feedback_notes)) : ?>
-                  <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px;margin-bottom:14px;font-size:13px;">
-                    <strong style="color:#b45309;display:block;margin-bottom:4px;">Action Required — Feedback from Scholarship Review Committee:</strong>
-                    <p style="margin:0 0 10px 0;color:#78350f;"><?php echo esc_html($app->applicant_feedback_notes); ?></p>
-                    <button type="button" class="button-dark button-sm" onclick="openRespondModal(<?php echo (int)$app->id; ?>, '<?php echo esc_js($app->application_ref); ?>')">
-                      Submit Requested Information &rarr;
-                    </button>
-                  </div>
-                <?php endif; ?>
-
-                <!-- Documents attached -->
-                <div style="margin-bottom:14px;">
-                  <span style="font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:6px;">Supporting Documents (Secure Storage):</span>
-                  <?php if (!empty($docs)) : ?>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                      <?php foreach ($docs as $d) : 
-                        $dl_url = admin_url('admin-post.php?action=lfa_download_scholarship_doc&doc_ref=' . urlencode($d->document_ref));
-                      ?>
-                        <span style="display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px;font-size:12px;">
-                          <span>📄</span>
-                          <a href="<?php echo esc_url($dl_url); ?>" style="color:#1d4ed8;font-weight:600;text-decoration:none;" target="_blank"><?php echo esc_html($d->display_filename); ?></a>
-                          <span style="color:#94a3b8;font-size:11px;">(<?php echo round($d->file_size / 1024); ?> KB)</span>
-                        </span>
-                      <?php endforeach; ?>
-                    </div>
-                  <?php else : ?>
-                    <span style="font-size:13px;color:#94a3b8;font-style:italic;">No documents attached yet.</span>
-                  <?php endif; ?>
-                </div>
-
-                <!-- Action Controls -->
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:13px;">
-                  <div style="color:#64748b;">
-                    Created: <?php echo esc_html(date_i18n('M j, Y', strtotime($app->created_at))); ?>
-                    <?php if ($app->submitted_at) : ?>
-                      &middot; Submitted: <?php echo esc_html(date_i18n('M j, Y', strtotime($app->submitted_at))); ?>
-                    <?php endif; ?>
-                  </div>
-
-                  <div style="display:flex;gap:8px;">
-                    <button type="button" class="button-outline button-sm" onclick="openUploadDocModal(<?php echo (int)$app->id; ?>, '<?php echo esc_js($app->application_ref); ?>')">+ Attach Document</button>
-
-                    <?php if ($app->status === 'draft') : ?>
-                      <button type="button" class="button-outline button-sm" onclick='editScholarshipDraft(<?php echo json_encode($app); ?>)'>Edit Draft</button>
-                      <form method="POST" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;" onsubmit="return confirm('Submit this application for committee review?');">
-                        <input type="hidden" name="action" value="lfa_member_submit_scholarship">
-                        <input type="hidden" name="application_id" value="<?php echo (int)$app->id; ?>">
-                        <input type="hidden" name="program_id" value="<?php echo (int)$app->program_id; ?>">
-                        <input type="hidden" name="applicant_name" value="<?php echo esc_attr($app->applicant_name); ?>">
-                        <input type="hidden" name="applicant_email" value="<?php echo esc_attr($app->applicant_email); ?>">
-                        <input type="hidden" name="school_name" value="<?php echo esc_attr($app->school_name); ?>">
-                        <input type="hidden" name="program_of_study" value="<?php echo esc_attr($app->program_of_study); ?>">
-                        <input type="hidden" name="academic_level" value="<?php echo esc_attr($app->academic_level); ?>">
-                        <input type="hidden" name="personal_statement" value="<?php echo esc_attr($app->personal_statement); ?>">
-                        <input type="hidden" name="idempotency_key" value="<?php echo esc_attr(wp_generate_uuid4()); ?>">
-                        <?php wp_nonce_field('lfa_member_scholarship_action', 'lfa_scholarship_nonce'); ?>
-                        <button type="submit" class="button-dark button-sm">Submit Application &rarr;</button>
-                      </form>
-                    <?php endif; ?>
-                  </div>
-                </div>
-              </div>
-            <?php endforeach; ?>
-          </div>
-        <?php else : ?>
-          <div style="text-align:center;padding:48px 20px;background:#f8fafc;border-radius:8px;border:1px dashed #cbd5e1;">
-            <div style="font-size:40px;margin-bottom:12px;" aria-hidden="true">🎓</div>
-            <h3 style="font-size:18px;color:#0F2942;margin:0 0 6px 0;">No Scholarship Applications Yet</h3>
-            <p style="font-size:14px;color:#64748b;max-width:500px;margin:0 auto 18px auto;line-height:1.5;">
-              Love Family Alumni provides scholarship and educational support to verified members and student alumni.
-            </p>
-            <button type="button" class="button-dark" onclick="openNewScholarshipModal()">+ Start Scholarship Application</button>
-          </div>
-        <?php endif; ?>
-      </div>
-
-      <!-- Application Draft Modal -->
-      <div id="lfa-scholarship-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);z-index:999999;align-items:center;justify-content:center;padding:20px;" aria-modal="true" role="dialog">
-        <div style="background:#fff;border-radius:12px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto;padding:28px;position:relative;">
-          <button type="button" onclick="closeScholarshipModal()" style="position:absolute;top:16px;right:16px;border:none;background:none;font-size:24px;cursor:pointer;color:#64748b;">&times;</button>
-          
-          <h2 id="sch-modal-title" style="margin:0 0 6px 0;font-size:20px;color:#0F2942;font-weight:700;">Scholarship Application</h2>
-          <p style="margin:0 0 20px 0;font-size:13px;color:#64748b;">Complete your academic information and statement of purpose. You may save a draft at any time.</p>
-
-          <form id="lfa-scholarship-form" method="POST" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" enctype="multipart/form-data">
-            <input type="hidden" name="action" id="sch-form-action" value="lfa_member_save_scholarship_draft">
-            <input type="hidden" name="application_id" id="sch-form-id" value="">
-            <input type="hidden" name="program_id" id="sch-form-program-id" value="<?php echo !empty($akpo_prog) ? (int)$akpo_prog->id : 1; ?>">
-            <input type="hidden" name="idempotency_key" value="<?php echo esc_attr(wp_generate_uuid4()); ?>">
-            <?php wp_nonce_field('lfa_member_scholarship_action', 'lfa_scholarship_nonce'); ?>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-              <div>
-                <label for="sch-applicant-name" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Full Legal Name *</label>
-                <input type="text" name="applicant_name" id="sch-applicant-name" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" value="<?php echo esc_attr($display_name); ?>">
-              </div>
-              <div>
-                <label for="sch-applicant-email" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Applicant Email *</label>
-                <input type="email" name="applicant_email" id="sch-applicant-email" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" value="<?php echo esc_attr($user_email); ?>">
-              </div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-              <div>
-                <label for="sch-school" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">School / Institution *</label>
-                <input type="text" name="school_name" id="sch-school" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" placeholder="e.g. University of Toronto">
-              </div>
-              <div>
-                <label for="sch-major" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Program of Study / Major *</label>
-                <input type="text" name="program_of_study" id="sch-major" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" placeholder="e.g. Computer Science, Public Health">
-              </div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-              <div>
-                <label for="sch-level" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Academic Level *</label>
-                <select name="academic_level" id="sch-level" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;">
-                  <option value="undergraduate">Undergraduate</option>
-                  <option value="postgraduate">Postgraduate / Master's</option>
-                  <option value="doctorate">Doctorate / PhD</option>
-                  <option value="high_school_senior">High School Senior</option>
-                  <option value="professional">Professional Degree</option>
-                </select>
-              </div>
-              <div>
-                <label for="sch-gpa" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Academic Standing / GPA</label>
-                <input type="text" name="gpa_academic_details" id="sch-gpa" style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" placeholder="e.g. 3.8 / 4.0 or First Class Honours">
-              </div>
-            </div>
-
-            <div style="margin-bottom:14px;">
-              <label for="sch-statement" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Personal Statement / Academic Purpose * (Min 50 characters)</label>
-              <textarea name="personal_statement" id="sch-statement" rows="5" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" placeholder="Describe your educational goals, academic achievements, alignment with Love Family values, and financial need..."></textarea>
-            </div>
-
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">
-              <label for="sch-file" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Optional: Attach Transcript or Academic Record (PDF, JPG, PNG &middot; Max 5MB)</label>
-              <input type="file" name="document_file" id="sch-file" accept="application/pdf,image/jpeg,image/png" style="font-size:13px;">
-              <small style="display:block;margin-top:4px;color:#64748b;">Uploaded files are stored outside the public webroot and streamed only to authorized reviewers.</small>
-            </div>
-
-            <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#334155;cursor:pointer;margin-bottom:18px;">
-              <input type="checkbox" name="consent_agreed" value="1" required style="margin-top:2px;">
-              <span>I certify that all information submitted is accurate and true. I understand documents will be securely reviewed by the Scholarship Committee in accordance with privacy policies.</span>
-            </label>
-
-            <div style="display:flex;justify-content:flex-end;gap:10px;">
-              <button type="button" class="button-outline" onclick="closeScholarshipModal()">Cancel</button>
-              <button type="submit" class="button-outline" onclick="document.getElementById('sch-form-action').value='lfa_member_save_scholarship_draft';">Save Draft</button>
-              <button type="submit" class="button-dark" onclick="document.getElementById('sch-form-action').value='lfa_member_submit_scholarship';">Submit Application &rarr;</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <!-- Upload Document Modal -->
-      <div id="lfa-doc-upload-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);z-index:999999;align-items:center;justify-content:center;padding:20px;" aria-modal="true" role="dialog">
-        <div style="background:#fff;border-radius:12px;max-width:500px;width:100%;padding:24px;position:relative;">
-          <button type="button" onclick="closeDocUploadModal()" style="position:absolute;top:16px;right:16px;border:none;background:none;font-size:24px;cursor:pointer;color:#64748b;">&times;</button>
-          <h2 style="margin:0 0 6px 0;font-size:18px;color:#0F2942;">Upload Supporting Document</h2>
-          <p id="doc-upload-subtitle" style="margin:0 0 16px 0;font-size:13px;color:#64748b;">Attach academic records or identity documents to your application.</p>
-
-          <form method="POST" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" enctype="multipart/form-data">
-            <input type="hidden" name="action" value="lfa_member_upload_scholarship_doc">
-            <input type="hidden" name="application_id" id="upload-doc-app-id" value="">
-            <?php wp_nonce_field('lfa_member_scholarship_action', 'lfa_scholarship_nonce'); ?>
-
-            <div style="margin-bottom:14px;">
-              <label for="upload-doc-cat" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Document Category</label>
-              <select name="document_category" id="upload-doc-cat" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;">
-                <option value="transcript">Official / Unofficial Academic Transcript</option>
-                <option value="enrollment_proof">Proof of Enrollment / Student ID</option>
-                <option value="recommendation">Letter of Recommendation</option>
-                <option value="financial_record">Financial Verification / Need Statement</option>
-                <option value="supporting_doc">Other Supporting Document</option>
-              </select>
-            </div>
-
-            <div style="margin-bottom:18px;">
-              <label for="upload-doc-file" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Document File (PDF, JPG, PNG &middot; Max 5MB)</label>
-              <input type="file" name="document_file" id="upload-doc-file" required accept="application/pdf,image/jpeg,image/png" style="font-size:13px;">
-            </div>
-
-            <div style="display:flex;justify-content:flex-end;gap:10px;">
-              <button type="button" class="button-outline" onclick="closeDocUploadModal()">Cancel</button>
-              <button type="submit" class="button-dark">Upload to Secure Storage</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <!-- Committee Response Modal -->
-      <div id="lfa-info-respond-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.7);z-index:999999;align-items:center;justify-content:center;padding:20px;" aria-modal="true" role="dialog">
-        <div style="background:#fff;border-radius:12px;max-width:560px;width:100%;padding:24px;position:relative;">
-          <button type="button" onclick="closeRespondModal()" style="position:absolute;top:16px;right:16px;border:none;background:none;font-size:24px;cursor:pointer;color:#64748b;">&times;</button>
-          <h2 style="margin:0 0 6px 0;font-size:18px;color:#0F2942;">Submit Additional Information</h2>
-          <p id="respond-subtitle" style="margin:0 0 16px 0;font-size:13px;color:#64748b;">Respond to the scholarship committee's feedback.</p>
-
-          <form method="POST" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" enctype="multipart/form-data">
-            <input type="hidden" name="action" value="lfa_member_respond_info">
-            <input type="hidden" name="application_id" id="respond-app-id" value="">
-            <?php wp_nonce_field('lfa_member_scholarship_action', 'lfa_scholarship_nonce'); ?>
-
-            <div style="margin-bottom:14px;">
-              <label for="respond-text" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Your Response / Clarification *</label>
-              <textarea name="applicant_response" id="respond-text" rows="4" required style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;" placeholder="Provide the details requested by the committee..."></textarea>
-            </div>
-
-            <div style="margin-bottom:18px;">
-              <label for="respond-file" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#334155;">Optional: Attach Document (PDF, JPG, PNG &middot; Max 5MB)</label>
-              <input type="file" name="document_file" id="respond-file" accept="application/pdf,image/jpeg,image/png" style="font-size:13px;">
-            </div>
-
-            <div style="display:flex;justify-content:flex-end;gap:10px;">
-              <button type="button" class="button-outline" onclick="closeRespondModal()">Cancel</button>
-              <button type="submit" class="button-dark">Submit to Committee &rarr;</button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <script>
-      function openNewScholarshipModal() {
-        document.getElementById('sch-form-id').value = '';
-        document.getElementById('sch-modal-title').innerText = 'Start Scholarship Application';
-        document.getElementById('sch-school').value = '';
-        document.getElementById('sch-major').value = '';
-        document.getElementById('sch-gpa').value = '';
-        document.getElementById('sch-statement').value = '';
-        document.getElementById('lfa-scholarship-modal').style.display = 'flex';
-      }
-
-      function editScholarshipDraft(app) {
-        document.getElementById('sch-form-id').value = app.id;
-        document.getElementById('sch-modal-title').innerText = 'Edit Draft: ' + app.application_ref;
-        document.getElementById('sch-school').value = app.school_name || '';
-        document.getElementById('sch-major').value = app.program_of_study || '';
-        document.getElementById('sch-level').value = app.academic_level || 'undergraduate';
-        document.getElementById('sch-gpa').value = app.gpa_academic_details || '';
-        document.getElementById('sch-statement').value = app.personal_statement || '';
-        document.getElementById('lfa-scholarship-modal').style.display = 'flex';
-      }
-
-      function closeScholarshipModal() {
-        document.getElementById('lfa-scholarship-modal').style.display = 'none';
-      }
-
-      function openUploadDocModal(appId, ref) {
-        document.getElementById('upload-doc-app-id').value = appId;
-        document.getElementById('doc-upload-subtitle').innerText = 'Application ' + ref + ' (Secure Storage)';
-        document.getElementById('lfa-doc-upload-modal').style.display = 'flex';
-      }
-
-      function closeDocUploadModal() {
-        document.getElementById('lfa-doc-upload-modal').style.display = 'none';
-      }
-
-      function openRespondModal(appId, ref) {
-        document.getElementById('respond-app-id').value = appId;
-        document.getElementById('respond-subtitle').innerText = 'Application ' + ref;
-        document.getElementById('lfa-info-respond-modal').style.display = 'flex';
-      }
-
-      function closeRespondModal() {
-        document.getElementById('lfa-info-respond-modal').style.display = 'none';
-      }
-      </script>
-    </section>
-
     <!-- View 8: Account Settings -->
     <section class="view" id="settings" data-view="settings" hidden>
       <div class="sub-intro">
@@ -1905,7 +1683,53 @@ document.addEventListener('DOMContentLoaded', function() {
   var restNonce = '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>';
   var restBase  = '<?php echo esc_js( esc_url_raw( rest_url( 'lfa/v1' ) ) ); ?>'.replace(/\/+$/, '');
 
-  // 1. Stripe Checkout for Membership Dues
+  // 1a. PayPal Checkout for Membership Dues
+  var paypalDuesBtn = document.getElementById('lfa-paypal-pay-btn');
+  if (paypalDuesBtn) {
+    paypalDuesBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var invoiceId = paypalDuesBtn.getAttribute('data-invoice-id');
+      var msgBox = document.getElementById('lfa-checkout-msg');
+      paypalDuesBtn.disabled = true;
+      var origContent = paypalDuesBtn.innerHTML;
+      paypalDuesBtn.textContent = 'Redirecting to PayPal Checkout...';
+
+      if (msgBox) {
+        msgBox.innerHTML = '<span style="color:#2563eb;font-weight:600;">Initiating secure PayPal Session...</span>';
+        msgBox.hidden = false;
+      }
+
+      fetch(restBase + '/payments/create-session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-WP-Nonce': restNonce
+        },
+        body: JSON.stringify({
+          invoice_id: invoiceId,
+          payable_type: 'membership_due',
+          gateway: 'paypal'
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var checkoutUrl = data.session_url || data.checkout_url || data.approve_url;
+        if (!data.success || !checkoutUrl) {
+          throw new Error(data.message || 'Failed to initialize PayPal checkout.');
+        }
+        window.location.href = checkoutUrl;
+      })
+      .catch(function(err) {
+        paypalDuesBtn.disabled = false;
+        paypalDuesBtn.innerHTML = origContent;
+        if (msgBox) {
+          msgBox.innerHTML = '<span style="color:#dc2626;font-weight:600;">Error: ' + err.message + '</span>';
+        }
+      });
+    });
+  }
+
+  // 1b. Stripe Checkout for Membership Dues
   var stripeDuesBtn = document.getElementById('lfa-stripe-pay-btn');
   if (stripeDuesBtn) {
     stripeDuesBtn.addEventListener('click', function(e) {
@@ -1913,7 +1737,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var invoiceId = stripeDuesBtn.getAttribute('data-invoice-id');
       var msgBox = document.getElementById('lfa-checkout-msg');
       stripeDuesBtn.disabled = true;
-      stripeDuesBtn.textContent = 'Redirecting to Stripe Test Checkout...';
+      stripeDuesBtn.textContent = 'Redirecting to Secure Checkout...';
 
       if (msgBox) {
         msgBox.innerHTML = '<span style="color:#2563eb;font-weight:600;">Initiating secure Stripe Checkout Session...</span>';
@@ -1950,7 +1774,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // 1b. Membership Renewal Trigger
+  // 1c. Membership Renewal Trigger
   var renewBtns = document.querySelectorAll('.lfa-renew-trigger-btn');
   renewBtns.forEach(function(btn) {
     btn.addEventListener('click', function(e) {
@@ -1984,15 +1808,16 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
-  // 2. Stripe Checkout for Conference Passes
+  // 2. Checkout for Conference Passes (Stripe or PayPal)
   var confBtns = document.querySelectorAll('.lfa-conf-checkout-btn');
   confBtns.forEach(function(btn) {
     btn.addEventListener('click', function(e) {
       e.preventDefault();
       var invoiceId = btn.getAttribute('data-invoice-id');
-      var origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Connecting to Stripe...';
+      var gateway   = btn.getAttribute('data-gateway') || 'stripe';
+      var origHtml  = btn.innerHTML;
+      btn.disabled  = true;
+      btn.textContent = (gateway === 'paypal' ? 'Connecting to PayPal...' : 'Connecting to Stripe...');
 
       fetch(restBase + '/payments/create-session', {
         method: 'POST',
@@ -2003,12 +1828,12 @@ document.addEventListener('DOMContentLoaded', function() {
         body: JSON.stringify({
           invoice_id: invoiceId,
           payable_type: 'conference',
-          gateway: 'stripe'
+          gateway: gateway
         })
       })
       .then(function(res) { return res.json(); })
       .then(function(data) {
-        var checkoutUrl = data.session_url || data.checkout_url;
+        var checkoutUrl = data.session_url || data.checkout_url || data.approve_url;
         if (!data.success || !checkoutUrl) {
           throw new Error(data.message || 'Failed to initialize conference checkout.');
         }
@@ -2016,7 +1841,7 @@ document.addEventListener('DOMContentLoaded', function() {
       })
       .catch(function(err) {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.innerHTML = origHtml;
         var existingErr = btn.parentElement.querySelector('.lfa-conf-inline-error');
         if (existingErr) existingErr.remove();
         btn.insertAdjacentHTML('afterend', '<span class="lfa-conf-inline-error" style="display:block;margin-top:6px;color:#dc2626;font-size:12px;font-weight:600;">' + (err.message || 'Payment initialization failed. Please retry.') + '</span>');
@@ -2040,6 +1865,7 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         body: JSON.stringify({ 
           session_id: sessionId,
+          gateway: reconcileBanner.getAttribute('data-gateway') || '',
           payable_type: isConfRoute ? 'conference' : 'membership_due'
         })
       })

@@ -1,7 +1,7 @@
 <?php
 /**
  * Scholarships — Final Call to Action Section (Task 03)
- * NO application form or live donation/payment link.
+ * NO live donation/payment link.
  *
  * @package Love_Family_Theme
  */
@@ -33,7 +33,7 @@ $secondary_label = $has_contact ? 'Contact the Team' : ( $has_membership ? 'Expl
 			<span class="lfa-scholarships__cta-eyebrow">TOGETHER, WE CREATE OPPORTUNITY</span>
 			<h2 id="lfa-scholarships-cta-title">The Future Is Something<br><em>We Build Together.</em></h2>
 			<p>Discover the vision behind student support and stay connected as confirmed scholarship opportunities become available.</p>
-			<span class="lfa-scholarships__cta-disclaimer">Scholarship applications and donation processing are not active on this page.</span>
+			<span class="lfa-scholarships__cta-disclaimer">Donation processing is not active on this page.</span>
 		</div>
 		<div class="lfa-scholarships__cta-actions">
 			<a class="lfa-scholarships__cta-btn lfa-scholarships__cta-btn--white" href="#scholarship-programs">Explore Programs <span aria-hidden="true">&nearr;</span></a>

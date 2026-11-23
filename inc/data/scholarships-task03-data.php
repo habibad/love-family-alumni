@@ -38,7 +38,7 @@ return [
 	'faqs'            => [
 		[
 			'question' => 'Are scholarship applications open now?',
-			'answer'   => 'No application opening has been confirmed for this website. The form shown above is a non-submitting frontend demonstration, not a live application.',
+			'answer'   => 'When a program\'s application window is open, the application form above accepts submissions. If the form shows "Applications Closed", please check back when the next window opens.',
 		],
 		[
 			'question' => 'Which scholarships are currently available?',
@@ -46,15 +46,15 @@ return [
 		],
 		[
 			'question' => 'Who can apply for a scholarship?',
-			'answer'   => 'Eligibility has not yet been provided. When official opportunities are announced, their requirements and supporting documents must be published before accepting applications.',
+			'answer'   => 'Students anywhere in the world can apply. You do not need a Love Family Alumni account or paid membership. Each program\'s eligibility guidance is reviewed by the Scholarship Committee.',
 		],
 		[
 			'question' => 'What are the application deadlines?',
-			'answer'   => 'No verified application dates or deadlines have been supplied. Please do not rely on a sample program as an open call for applications.',
+			'answer'   => 'Each program\'s application window is set by the Scholarship Committee. Applications can only be submitted while a window is open.',
 		],
 		[
 			'question' => 'Can I submit supporting documents or personal information?',
-			'answer'   => 'Not at this stage. Document uploading, secure data storage, review, and submission confirmation are not enabled during frontend development.',
+			'answer'   => 'Yes. You can attach one transcript or academic record (PDF, JPG, or PNG up to 5MB) with your application. Documents are stored privately and shared only with the Scholarship Committee.',
 		],
 		[
 			'question' => 'How can alumni or partners get involved?',

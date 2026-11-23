@@ -48,16 +48,39 @@ function lfa_get_leadership_roster( string $group ): array {
 					$term_label .= '–Present';
 				}
 
+				$photo = ! empty( $officer['photo_url'] ) ? $officer['photo_url'] : null;
+				if ( empty( $photo ) ) {
+					$img_map = [
+						'Dr. Evans Igho Akpo'       => 'dr-evans-akpo.jpg',
+						'Pastor Efe Akpo'           => 'pastor-efe-akpo.jpg',
+						'Engr. Osagie Ekhator'      => 'engr-osagie-ekhator.jpg',
+						'Dr. Chinyere Nwankwo'      => 'dr-chinyere-nwankwo.jpg',
+						'Dr. Christian Oje Oarhe'   => 'dr-christian-oarhe.jpg',
+						'Elder Kingsley Obasohan'   => 'elder-kingsley-obasohan.jpg',
+						'Barr. Ijeoma Adeleke'      => 'barr-ijeoma-adeleke.jpg',
+						'Rev. Dr. Uche Igbokwe'     => 'rev-dr-uche-igbokwe.jpg',
+						'Prof. Anthony Idehen'      => 'prof-anthony-idehen.jpg',
+					];
+					if ( isset( $img_map[ $officer['name'] ] ) ) {
+						$photo = get_template_directory_uri() . '/assets/images/leadership/' . $img_map[ $officer['name'] ];
+					}
+				}
+
+				$email_val = ! empty( $officer['email'] ) ? ( strpos( $officer['email'], 'mailto:' ) === 0 ? $officer['email'] : 'mailto:' . $officer['email'] ) : 'mailto:lovefamilyalumni.na@gmail.com?subject=' . rawurlencode( 'Inquiry: ' . $officer['title'] );
+				$linkedin_val = ! empty( $officer['linkedin_url'] ) ? $officer['linkedin_url'] : 'https://www.linkedin.com';
+
 				$roster[] = [
 					'id'           => 'officer-' . $officer['id'],
+					'db_id'        => (int) $officer['id'],
 					'name'         => $officer['name'],
 					'position'     => $officer['title'],
 					'status'       => ! empty( $officer['is_current'] ) ? 'active' : 'historical',
 					'status_label' => $term_label,
 					'initials'     => $initials,
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=' . rawurlencode( 'Inquiry: ' . $officer['title'] ),
-					'linkedin'     => 'https://www.linkedin.com',
-					'photo'        => ! empty( $officer['photo_url'] ) ? $officer['photo_url'] : null,
+					'email'        => $email_val,
+					'linkedin'     => $linkedin_val,
+					'image_url'    => $photo,
+					'photo'        => $photo,
 				];
 			}
 			return $roster;
@@ -240,4 +263,49 @@ function lfa_get_leadership_roster( string $group ): array {
 		default:
 			return [];
 	}
+}
+
+/**
+ * Retrieve dynamic President details for the Leadership Page
+ *
+ * @return array<string, mixed>
+ */
+function lfa_get_president_details(): array {
+	$default_photo = lfa_image_url( 'original-president-portrait.jpg' );
+	$defaults = [
+		'name'          => 'Dr. Evans Akpo',
+		'title'         => 'President, The Love Family Alumni – North America Zone',
+		'photo_url'     => $default_photo,
+		'biography'     => "Dr. Evans Akpo provides visionary leadership and oversees the strategic direction of the Love Family Alumni – North America Zone.\n\nOur leadership is committed to strengthening alumni relationships, preserving our shared heritage, and creating opportunities for meaningful service across generations.\n\nHis commitment to service, unity, and community impact continues to strengthen our alumni network across the region and beyond.",
+		'read_more_url' => home_url( '/#president-message' ),
+	];
+
+	if ( class_exists( 'LFA_Leadership' ) ) {
+		// 1. Check for officer with committee = 'President'
+		$presidents = LFA_Leadership::get_officers( [ 'committee' => 'President', 'only_verified' => false ] );
+		if ( empty( $presidents ) ) {
+			// 2. Check Executive Council for current leader with President in title
+			$execs = LFA_Leadership::get_officers( [ 'committee' => 'Executive Council', 'only_verified' => false ] );
+			foreach ( $execs as $e ) {
+				if ( ! empty( $e['is_current'] ) && stripos( $e['title'], 'President' ) !== false && stripos( $e['title'], 'Vice' ) === false ) {
+					$presidents[] = $e;
+					break;
+				}
+			}
+		}
+
+		if ( ! empty( $presidents ) ) {
+			$p = $presidents[0];
+			return [
+				'id'            => (int) $p['id'],
+				'name'          => $p['name'],
+				'title'         => $p['title'],
+				'photo_url'     => ! empty( $p['photo_url'] ) ? $p['photo_url'] : $default_photo,
+				'biography'     => ! empty( $p['biography'] ) ? $p['biography'] : $defaults['biography'],
+				'read_more_url' => home_url( '/#president-message' ),
+			];
+		}
+	}
+
+	return $defaults;
 }

@@ -101,7 +101,6 @@ else :
 		$links[] = [ 'title' => 'Membership & Dues', 'url' => home_url( '/member-dashboard/#dues' ), 'icon' => 'shield' ];
 		$links[] = [ 'title' => 'My Conferences', 'url' => home_url( '/member-dashboard/#conference' ), 'icon' => 'calendar' ];
 		$links[] = [ 'title' => 'My Businesses', 'url' => home_url( '/member-dashboard/#businesses' ), 'icon' => 'building' ];
-		$links[] = [ 'title' => 'My Scholarship Applications', 'url' => home_url( '/member-dashboard/#scholarships' ), 'icon' => 'award' ];
 		$links[] = [ 'title' => 'Account Settings', 'url' => home_url( '/member-dashboard/#settings' ), 'icon' => 'gear' ];
 	}
 

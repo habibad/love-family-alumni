@@ -16,9 +16,10 @@ const icons={
  award:'<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'
 };
 document.querySelectorAll('[data-icon]').forEach(el=>{const p=icons[el.dataset.icon];if(p)el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${p}</svg>`});
-const known=['overview','alumni-id','membership','profile','dues','conference','businesses','scholarships','settings'];
-const names={'overview':'Overview','alumni-id':'Alumni ID','membership':'Membership','profile':'My Profile','dues':'Dues & Receipts','conference':'2027 Conference','businesses':'My Businesses','scholarships':'Scholarships','settings':'Account Settings'};
+const known=['overview','alumni-id','membership','profile','dues','conference','businesses','settings'];
+const names={'overview':'Overview','alumni-id':'Alumni ID','membership':'Membership','profile':'My Profile','dues':'Dues & Receipts','conference':'2027 Conference','businesses':'My Businesses','settings':'Account Settings'};
 const nav=document.querySelector('#sideNav'),overlay=document.querySelector('#sidebarBackdrop'),toggle=document.querySelector('#menuToggle'),work=document.querySelector('#workarea');
+if(!nav || !toggle || !work) return;
 let lastFocused=null;
 function closeNav(){nav.classList.remove('is-open');overlay.hidden=true;toggle.setAttribute('aria-expanded','false');if(lastFocused&&document.activeElement?.closest('#sideNav'))lastFocused.focus()}
 function openNav(){lastFocused=document.activeElement;nav.classList.add('is-open');overlay.hidden=false;toggle.setAttribute('aria-expanded','true');nav.querySelector('.nav-link.is-active')?.focus()}
@@ -29,8 +30,8 @@ window.addEventListener('hashchange',()=>render(location.hash.slice(1)));render(
 toggle.addEventListener('click',()=>nav.classList.contains('is-open')?closeNav():openNav());overlay.addEventListener('click',closeNav);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('is-open'))closeNav();if(e.key==='Tab'&&nav.classList.contains('is-open')){let focusables=[...nav.querySelectorAll('a,button')].filter(x=>x.getClientRects().length);let first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 let toastTimer;const toast=document.querySelector('#toast');function showToast(s){toast.textContent=s;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3600)}
 document.querySelector('#copyId')?.addEventListener('click',async()=>{const val=document.querySelector('#card-alumni-id-val')?.textContent?.trim()||document.querySelector('.sample-card-center div span')?.textContent?.trim()||'';try{await navigator.clipboard.writeText(val);showToast('Alumni ID copied: '+val)}catch{showToast('Alumni ID: '+val)}});
-document.querySelector('#profileDemo').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const vals=new FormData(f);const summary=`PREVIEW ONLY — NOTHING WAS SAVED\nName: ${vals.get('fullName')}\nEmail: ${vals.get('email')}\nProfession: ${vals.get('profession')}\nDirectory privacy: ${vals.get('visibility')}`;const review=document.querySelector('#profileReview');review.textContent=summary;review.hidden=false;review.scrollIntoView({behavior:'smooth',block:'nearest'})});
-document.querySelector('#profileDemo').addEventListener('reset',()=>{document.querySelector('#profileReview').hidden=true;showToast('Demo fields reset. Nothing was saved.')});
+document.querySelector('#profileDemo')?.addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const vals=new FormData(f);const summary=`PREVIEW ONLY — NOTHING WAS SAVED\nName: ${vals.get('fullName')}\nEmail: ${vals.get('email')}\nProfession: ${vals.get('profession')}\nDirectory privacy: ${vals.get('visibility')}`;const review=document.querySelector('#profileReview');review.textContent=summary;review.hidden=false;review.scrollIntoView({behavior:'smooth',block:'nearest'})});
+document.querySelector('#profileDemo')?.addEventListener('reset',()=>{document.querySelector('#profileReview').hidden=true;showToast('Demo fields reset. Nothing was saved.')});
 document.querySelectorAll('[data-demo-action]').forEach(el=>el.addEventListener('click',()=>showToast(el.dataset.demoAction)));
 document.querySelectorAll('[data-demo-link]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();showToast('On WordPress, this link will return to the official public website.')}));
 })();
