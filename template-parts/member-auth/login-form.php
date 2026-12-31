@@ -166,7 +166,7 @@ $login     = $auth_data['login'];
 						       id="login_email" 
 						       name="email" 
 						       class="form-control" 
-						       placeholder="Enter Your Email" 
+						       placeholder="Enter your email"
 						       autocomplete="email" 
 						       required 
 						       aria-required="true"
@@ -192,7 +192,7 @@ $login     = $auth_data['login'];
 						       id="login_password" 
 						       name="password" 
 						       class="form-control" 
-						       placeholder="Enter Your Password" 
+						       placeholder="Enter your password"
 						       autocomplete="current-password" 
 						       required 
 						       aria-required="true"

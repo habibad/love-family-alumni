@@ -297,8 +297,8 @@
 				}
 
 				// Password
-				if (!passInput.value || passInput.value.length < 12) {
-					setFieldError(passInput, passError, 'Password must be at least 12 characters.');
+				if (!passInput.value || passInput.value.length < 8) {
+					setFieldError(passInput, passError, 'Password must be at least 8 characters.');
 					isStepValid = false;
 				} else {
 					clearFieldError(passInput, passError);
