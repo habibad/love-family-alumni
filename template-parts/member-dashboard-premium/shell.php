@@ -174,7 +174,7 @@ if ( $site_logo_id ) {
 <aside class="sidebar" id="sideNav" aria-label="Member portal navigation">
   <a class="brand" href="#overview" aria-label="Love Family Alumni member portal home">
     <span class="brand-emblem"><?php echo $official_logo; ?></span>
-    <span class="brand-name"><strong>LOVE FAMILY<br>ALUMNI</strong><small>NORTH AMERICA ZONE</small></span>
+    <span class="brand-name"><strong>The LOVE FAMILY<br>ALUMNI</strong><small>NORTH AMERICA ZONE</small></span>
   </a>
   <div class="portal-tag"><span class="portal-tag-mark"></span> MEMBER PORTAL <span class="tag-demo" style="background:#0F2942;color:#C6933D;border:1px solid #C6933D;">ACTIVE</span></div>
   <nav class="nav" aria-label="Dashboard sections">
