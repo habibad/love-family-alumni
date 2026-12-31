@@ -38,7 +38,7 @@ $open_programs = class_exists( 'LFA_Scholarship' )
 				<div class="lfa-scholarships__application-aside-point"><span>02</span> Education credentials &amp; transcripts</div>
 				<div class="lfa-scholarships__application-aside-point"><span>03</span> Personal leadership statement</div>
 				<div class="lfa-scholarships__application-aside-warning" role="note">
-					<strong>What happens next:</strong> You will receive a confirmation email with your application reference. The Scholarship Committee reviews every application and contacts applicants by email.
+					<strong>What happens next:</strong> You will receive a confirmation email with your application reference. The Scholarship Committee reviews every application and contacts applicants by email. For scholarship questions, contact <a href="mailto:thelovefamilyalumnina@gmail.com" style="color:inherit;text-decoration:underline;font-weight:600;">thelovefamilyalumnina@gmail.com</a>.
 				</div>
 			</aside>
 			<div class="lfa-scholarships__application-body">
