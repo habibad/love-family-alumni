@@ -58,16 +58,79 @@
 		if (backdrop) backdrop.classList.remove('active');
 	}
 
-	function switchView(viewId) {
-		const targetPanel = document.getElementById(viewId) || document.getElementById('panel-' + viewId);
-		if (!targetPanel) return;
+	function syncLayoutOffsets() {
+		const root = document.documentElement;
+		const banner = document.querySelector('.lfa-admin-demo-banner');
+		const wpBar = document.getElementById('wpadminbar');
+		const topbar = document.querySelector('.lfa-admin-topbar');
+
+		if (wpBar) {
+			const wpBarStyle = window.getComputedStyle(wpBar);
+			const rect = wpBar.getBoundingClientRect();
+			const visibleH = wpBarStyle.position === 'fixed'
+				? Math.round(rect.height)
+				: Math.max(0, Math.round(rect.bottom));
+			root.style.setProperty('--admin-wpbar-h', visibleH + 'px');
+		} else {
+			root.style.setProperty('--admin-wpbar-h', '0px');
+		}
+
+		if (banner) {
+			root.style.setProperty('--admin-banner-h', Math.ceil(banner.getBoundingClientRect().height) + 'px');
+		}
+
+		if (topbar) {
+			root.style.setProperty('--admin-topbar-h', Math.ceil(topbar.getBoundingClientRect().height) + 'px');
+		}
+	}
+
+	function setupLayoutSync() {
+		syncLayoutOffsets();
+
+		window.addEventListener('load', syncLayoutOffsets);
+		window.addEventListener('resize', syncLayoutOffsets, { passive: true });
+
+		let scrollTicking = false;
+		window.addEventListener('scroll', function() {
+			if (window.innerWidth > 600 || scrollTicking) return;
+			scrollTicking = true;
+			window.requestAnimationFrame(function() {
+				syncLayoutOffsets();
+				scrollTicking = false;
+			});
+		}, { passive: true });
+
+		const banner = document.querySelector('.lfa-admin-demo-banner');
+		if (banner && typeof ResizeObserver !== 'undefined') {
+			const observer = new ResizeObserver(syncLayoutOffsets);
+			observer.observe(banner);
+		}
+	}
+
+	function switchView(viewId, skipScroll) {
+		const directEl = document.getElementById(viewId) || document.getElementById('panel-' + viewId);
+		if (!directEl) return;
+
+		let targetPanel = directEl;
+		let scrollTarget = null;
+
+		// If the hash targets an element inside a panel (e.g. #lfa-leadership-editor-card),
+		// keep its enclosing .admin-panel active instead of hiding all panels.
+		if (!directEl.classList.contains('admin-panel')) {
+			const parentPanel = directEl.closest('.admin-panel');
+			if (!parentPanel) return;
+			targetPanel = parentPanel;
+			scrollTarget = directEl;
+		}
+
+		const resolvedViewId = targetPanel.id.replace(/^panel-/, '');
 
 		document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
 		document.querySelectorAll('.lfa-admin-nav-link').forEach(l => l.classList.remove('active'));
 
 		targetPanel.classList.add('active');
 
-		const activeLink = document.querySelector(`.lfa-admin-nav-link[data-view="${viewId}"]`);
+		const activeLink = document.querySelector(`.lfa-admin-nav-link[data-view="${resolvedViewId}"]`);
 		if (activeLink) activeLink.classList.add('active');
 
 		const heading = document.getElementById('topbar-page-heading');
@@ -77,7 +140,17 @@
 		}
 
 		closeSidebarDrawer();
-		window.scrollTo({ top: 0, behavior: 'smooth' });
+		syncLayoutOffsets();
+
+		if (skipScroll) return;
+
+		if (scrollTarget) {
+			window.requestAnimationFrame(function() {
+				scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		} else {
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
 	}
 
 	function setupRouting() {
@@ -418,6 +491,21 @@
 		}
 	};
 
+	window.lfaFocusNewOfficerForm = function() {
+		switchView('leadership', true);
+		window.lfaResetOfficerForm();
+		const card = document.getElementById('lfa-leadership-editor-card');
+		if (card) {
+			card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			card.style.boxShadow = '0 0 0 4px rgba(198, 147, 61, 0.4)';
+			setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+		}
+		const titleInput = document.getElementById('lfa-form-title');
+		if (titleInput) {
+			setTimeout(() => { titleInput.focus({ preventScroll: true }); }, 350);
+		}
+	};
+
 	window.lfaResetOfficerForm = function() {
 		const form = document.getElementById('lfa-officer-form');
 		if (!form) return;
@@ -456,6 +544,7 @@
 	};
 
 	document.addEventListener('DOMContentLoaded', function() {
+		setupLayoutSync();
 		injectIcons();
 		setupRouting();
 		setupDrawer();

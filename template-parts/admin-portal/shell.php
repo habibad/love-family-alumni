@@ -75,15 +75,15 @@ $paypal_settings_cap = current_user_can( 'lfa_manage_paypal_settings' ) || $is_a
 <div class="lfa-admin-app" id="lfa-admin-app">
 	
 	<!-- Top Global Status Notice -->
-	<aside class="lfa-admin-demo-banner" role="status" aria-label="Portal status notice" style="background:#071626;border-bottom:1px solid #1E3A5F;">
-		<div class="lfa-admin-banner-inner" style="display:flex;justify-content:space-between;align-items:center;padding:8px 24px;font-size:12px;color:#CBD5E1;">
-			<div style="display:flex;align-items:center;gap:10px;">
-				<span class="banner-badge" style="background:#16A34A;color:#fff;padding:2px 8px;border-radius:4px;font-weight:700;">LIVE DATABASE MODE</span>
+	<aside class="lfa-admin-demo-banner" id="lfa-admin-demo-banner" role="status" aria-label="Portal status notice">
+		<div class="lfa-admin-banner-inner">
+			<div class="lfa-admin-banner-left">
+				<span class="banner-badge">LIVE DATABASE MODE</span>
 				<span class="banner-text">Connected to Authoritative WordPress DB &bull; Gateway Mode: <strong>Sandbox Only</strong> (Live Mode OFF) &bull; WP Core: <strong>7.1.3</strong> &bull; Core Plugin: <strong>1.0.0</strong></span>
 			</div>
-			<div style="display:flex;gap:14px;">
-				<a href="<?php echo esc_url( home_url( '/member-dashboard/' ) ); ?>" style="color:#C6933D;text-decoration:none;font-weight:600;">&larr; Member Dashboard</a>
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="color:#94A3B8;text-decoration:none;">Public Website &rarr;</a>
+			<div class="lfa-admin-banner-links">
+				<a href="<?php echo esc_url( home_url( '/member-dashboard/' ) ); ?>" class="banner-link-gold">&larr; Member Dashboard</a>
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="banner-link-muted">Public Website &rarr;</a>
 			</div>
 		</div>
 	</aside>
@@ -961,7 +961,7 @@ $paypal_settings_cap = current_user_can( 'lfa_manage_paypal_settings' ) || $is_a
 							<p class="panel-subtitle">Assign members by leadership role/committee, update profiles, and manage the live <a href="<?php echo esc_url( home_url( '/leadership/' ) ); ?>" target="_blank" style="color:#C6933D;font-weight:700;text-decoration:underline;">Public Leadership Page</a>.</p>
 						</div>
 						<div class="panel-actions">
-							<a href="#lfa-leadership-editor-card" class="btn btn-crimson-admin" onclick="lfaResetOfficerForm();">+ Add Leadership Member</a>
+							<button type="button" class="btn btn-crimson-admin" onclick="lfaFocusNewOfficerForm();">+ Add Leadership Member</button>
 						</div>
 					</div>
 
