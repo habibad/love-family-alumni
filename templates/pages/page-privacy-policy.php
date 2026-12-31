@@ -66,14 +66,14 @@ get_header();
 			<p>The Love Family Alumni does not store sensitive payment card details, bank routing numbers, or credentials on this website. All online membership dues and donation processing will be handled via certified payment gateways (e.g. PayPal, Pushpay, or designated processors). No sensitive Chase bank account credentials are displayed or exposed.</p>
 
 			<h2>5. Data Retention &amp; Member Rights</h2>
-			<p>Members have the right to inspect, update, or request the removal of their profile information at any time via the Member Dashboard or by contacting the Secretariat at <a href="mailto:lovefamilyalumni.na@gmail.com">lovefamilyalumni.na@gmail.com</a>.</p>
+			<p>Members have the right to inspect, update, or request the removal of their profile information at any time via the Member Dashboard or by contacting the Secretariat at <a href="mailto:thelovefamilyalumnina@gmail.com">thelovefamilyalumnina@gmail.com</a>.</p>
 
 			<h2>6. Contacting the Secretariat</h2>
 			<p>For privacy inquiries, data modification requests, or questions regarding this policy, please contact:</p>
 			<div class="lfa-legal-contact-box">
 				<strong>The Love Family Alumni — North America Zone</strong><br>
 				Secretariat &amp; Communications Desk<br>
-				Email: <a href="mailto:lovefamilyalumni.na@gmail.com">lovefamilyalumni.na@gmail.com</a>
+				Email: <a href="mailto:thelovefamilyalumnina@gmail.com">thelovefamilyalumnina@gmail.com</a>
 			</div>
 		</article>
 	</div>

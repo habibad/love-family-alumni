@@ -102,7 +102,7 @@ $forgot    = $auth_data['forgot_password'];
 			<div class="recovery-footer-note">
 				<p>
 					Need immediate assistance accessing your account? Please contact our zonal administrators at
-					<a href="mailto:lovefamilyalumni.na@gmail.com" class="auth-inline-link">lovefamilyalumni.na@gmail.com</a>.
+					<a href="mailto:thelovefamilyalumnina@gmail.com" class="auth-inline-link">thelovefamilyalumnina@gmail.com</a>.
 				</p>
 			</div>
 		</form>

@@ -55,7 +55,7 @@ get_header();
 			<div class="lfa-legal-contact-box">
 				<strong>The Love Family Alumni — North America Zone</strong><br>
 				Secretariat<br>
-				Email: <a href="mailto:lovefamilyalumni.na@gmail.com">lovefamilyalumni.na@gmail.com</a>
+				Email: <a href="mailto:thelovefamilyalumnina@gmail.com">thelovefamilyalumnina@gmail.com</a>
 			</div>
 		</article>
 	</div>

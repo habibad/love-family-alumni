@@ -66,7 +66,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					}
 				}
 
-				$email_val = ! empty( $officer['email'] ) ? ( strpos( $officer['email'], 'mailto:' ) === 0 ? $officer['email'] : 'mailto:' . $officer['email'] ) : 'mailto:lovefamilyalumni.na@gmail.com?subject=' . rawurlencode( 'Inquiry: ' . $officer['title'] );
+				$email_val = ! empty( $officer['email'] ) ? ( strpos( $officer['email'], 'mailto:' ) === 0 ? $officer['email'] : 'mailto:' . $officer['email'] ) : 'mailto:thelovefamilyalumnina@gmail.com?subject=' . rawurlencode( 'Inquiry: ' . $officer['title'] );
 				$linkedin_val = ! empty( $officer['linkedin_url'] ) ? $officer['linkedin_url'] : 'https://www.linkedin.com';
 
 				$roster[] = [
@@ -97,7 +97,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'VP',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Vice%20President',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Vice%20President',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -107,7 +107,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SG',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Secretary%20General',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Secretary%20General',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -117,7 +117,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'TR',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Treasurer',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Treasurer',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -127,7 +127,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'FS',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Financial%20Secretary',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Financial%20Secretary',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -137,7 +137,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'PRO',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Public%20Relations%20Officer',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Public%20Relations%20Officer',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 			];
@@ -151,7 +151,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -161,7 +161,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -171,7 +171,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -181,7 +181,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -191,7 +191,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -201,7 +201,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'BM',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Board%20Member',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Board%20Member',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 			];
@@ -215,7 +215,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SA',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Senior%20Advisor',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Senior%20Advisor',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -225,7 +225,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SA',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Senior%20Advisor',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Senior%20Advisor',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -235,7 +235,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SA',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Senior%20Advisor',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Senior%20Advisor',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -245,7 +245,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SA',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Senior%20Advisor',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Senior%20Advisor',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 				[
@@ -255,7 +255,7 @@ function lfa_get_leadership_roster( string $group ): array {
 					'status'       => 'pending',
 					'status_label' => 'Record Pending',
 					'initials'     => 'SA',
-					'email'        => 'mailto:lovefamilyalumni.na@gmail.com?subject=Inquiry:%20Senior%20Advisor',
+					'email'        => 'mailto:thelovefamilyalumnina@gmail.com?subject=Inquiry:%20Senior%20Advisor',
 					'linkedin'     => 'https://www.linkedin.com',
 				],
 			];

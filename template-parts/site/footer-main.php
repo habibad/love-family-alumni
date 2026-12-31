@@ -69,14 +69,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<h3 class="footer-heading">Contact Us</h3>
 				<ul class="footer-contact-list">
 					<li>
-						<a href="mailto:lovefamilyalumni.na@gmail.com" class="footer-contact-item">
+						<a href="mailto:thelovefamilyalumnina@gmail.com" class="footer-contact-item">
 							<span class="footer-icon-gold" aria-hidden="true">
 								<svg width="24" height="20" viewBox="0 0 24 20" fill="none">
 									<rect x="1" y="2" width="22" height="16" rx="2" stroke="#E5C170" stroke-width="2"/>
 									<path d="M2 3l10 8 10-8" stroke="#E5C170" stroke-width="2" stroke-linecap="round"/>
 								</svg>
 							</span>
-							<span class="footer-contact-text">lovefamilyalumni.na@gmail.com</span>
+							<span class="footer-contact-text">thelovefamilyalumnina@gmail.com</span>
 						</a>
 					</li>
 					<li>

@@ -69,7 +69,7 @@ $faqs = function_exists( 'lfa_get_membership_faqs' ) ? lfa_get_membership_faqs()
 			</div>
 			<div class="helpbox-content">
 				<h4 class="helpbox-title">Have a specific question not covered here?</h4>
-				<p class="helpbox-desc">Reach out to our Membership Secretariat at <a href="mailto:lovefamilyalumni.na@gmail.com">lovefamilyalumni.na@gmail.com</a>. We will be delighted to assist you.</p>
+				<p class="helpbox-desc">Reach out to our Membership Secretariat at <a href="mailto:thelovefamilyalumnina@gmail.com">thelovefamilyalumnina@gmail.com</a>. We will be delighted to assist you.</p>
 			</div>
 		</div>
 	</div>

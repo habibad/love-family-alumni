@@ -1476,7 +1476,7 @@ $paypal_settings_cap = current_user_can( 'lfa_manage_paypal_settings' ) || $is_a
 						<ol class="handover-steps">
 							<li><strong>Secretariat Records:</strong> Transfer minutes archive, official constitution copies, and verified member roll to the incoming General Secretary.</li>
 							<li><strong>Treasury Reconciliation:</strong> Sign-off on annual dues ($100) ledgers and separate accounting of Akpo Scholarship and Conference donation funds.</li>
-							<li><strong>Domain &amp; Platform Access:</strong> Transfer primary administrator credentials for this portal and associated email aliases (<a href="mailto:lovefamilyalumni.na@gmail.com">lovefamilyalumni.na@gmail.com</a>).</li>
+							<li><strong>Domain &amp; Platform Access:</strong> Transfer primary administrator credentials for this portal and associated email aliases (<a href="mailto:thelovefamilyalumnina@gmail.com">thelovefamilyalumnina@gmail.com</a>).</li>
 						</ol>
 					</div>
 				</section>

@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) { exit; }
 $events = get_page_by_path('events');
 $contact = get_page_by_path('contact');
 $events_url = $events ? get_permalink($events) : home_url('/');
-$contact_url = $contact ? get_permalink($contact) : 'mailto:lovefamilyalumni.na@gmail.com';
+$contact_url = $contact ? get_permalink($contact) : 'mailto:thelovefamilyalumnina@gmail.com';
 ?>
 <section class="lfa-conf-final-cta" aria-labelledby="lfa-conf-final-cta-title">
   <div class="lfa-conf-wrap lfa-conf-final-cta__inner">

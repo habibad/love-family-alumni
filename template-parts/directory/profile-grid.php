@@ -173,7 +173,7 @@ if ( class_exists( 'LFA_Alumni_Directory' ) ) {
 			</div>
 
 			<div class="modal-profile-footer">
-				<a href="mailto:lovefamilyalumni.na@gmail.com" id="modal-profile-email" class="btn btn-crimson modal-action-btn">
+				<a href="mailto:thelovefamilyalumnina@gmail.com" id="modal-profile-email" class="btn btn-crimson modal-action-btn">
 					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 						<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
 						<polyline points="22,6 12,13 2,6"></polyline>

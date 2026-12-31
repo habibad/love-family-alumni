@@ -82,7 +82,7 @@ $steps = function_exists( 'lfa_get_membership_steps' ) ? lfa_get_membership_step
 					<p class="process-footer-desc">Our onboarding team is here to assist graduates through every stage of registration.</p>
 				</div>
 				<div class="process-footer-action">
-					<a href="mailto:lovefamilyalumni.na@gmail.com" class="btn btn-navy">
+					<a href="mailto:thelovefamilyalumnina@gmail.com" class="btn btn-navy">
 						<span>Inquire with Zonal Secretariat</span>
 					</a>
 				</div>

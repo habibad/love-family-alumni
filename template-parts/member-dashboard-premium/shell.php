@@ -201,7 +201,7 @@ if ( $site_logo_id ) {
       <span class="support-icon" data-icon="life"></span>
       <strong>Need assistance?</strong>
       <p>Reach the North America Zone team for membership questions.</p>
-      <a href="mailto:lovefamilyalumni.na@gmail.com">Contact the team <span aria-hidden="true">↗</span></a>
+      <a href="mailto:thelovefamilyalumnina@gmail.com">Contact the team <span aria-hidden="true">↗</span></a>
     </div>
     <a class="back-link" href="<?php echo esc_url( wp_logout_url( home_url( '/member-login/' ) ) ); ?>" style="color:#d9534f;margin-bottom:6px;"><span class="ico" data-icon="arrowleft"></span> Sign Out</a>
     <a class="back-link" href="<?php echo esc_url( home_url( '/' ) ); ?>"><span class="ico" data-icon="arrowleft"></span> Back to website</a>

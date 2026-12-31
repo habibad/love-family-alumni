@@ -2,7 +2,7 @@
 /** Sponsorship availability and tiers are not yet confirmed. */
 if (!defined('ABSPATH')) { exit; }
 $contact_page = get_page_by_path('contact');
-$contact_url = $contact_page ? get_permalink($contact_page) : 'mailto:thelovefamilyalumni.na@gmail.com';
+$contact_url = $contact_page ? get_permalink($contact_page) : 'mailto:thelovefamilyalumnina@gmail.com';
 ?>
 <section class="lfa-conf-sponsor lfa-conf-section" id="conference-sponsorship" aria-labelledby="lfa-conf-sponsor-title">
   <div class="lfa-conf-wrap lfa-conf-sponsor__grid">

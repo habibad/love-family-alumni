@@ -51,9 +51,9 @@ return [
 				'id'          => 'email',
 				'icon'        => 'mail',
 				'title'       => 'Email Our Team',
-				'value'       => 'lovefamilyalumni.na@gmail.com',
+				'value'       => 'thelovefamilyalumnina@gmail.com',
 				'action_label'=> 'Send an Email',
-				'action_url'  => 'mailto:lovefamilyalumni.na@gmail.com',
+				'action_url'  => 'mailto:thelovefamilyalumnina@gmail.com',
 				'is_external' => false,
 			],
 			[
@@ -90,7 +90,7 @@ return [
 			'eyebrow'     => 'GET IN TOUCH',
 			'heading'     => "Let's Keep the Conversation Going.",
 			'body'        => "We welcome your inquiries, feedback, and stories. Reach out to our team and we'll ensure your message is directed to the right alumni representative.",
-			'email'       => 'lovefamilyalumni.na@gmail.com',
+			'email'       => 'thelovefamilyalumnina@gmail.com',
 			'region'      => 'North America Zone (USA & Canada)',
 			'motto'       => 'One Family. Across Borders. Impacting Generations.',
 		],
@@ -155,7 +155,7 @@ return [
 			[
 				'question' => 'How do I update my membership information?',
 				'answer'   => 'Send an inquiry using the contact form above under "Membership Support" or email our administration team directly with your updated contact info, chapter, and graduation year.',
-				'link_url' => 'mailto:lovefamilyalumni.na@gmail.com',
+				'link_url' => 'mailto:thelovefamilyalumnina@gmail.com',
 				'link_text'=> 'Email Member Support &rarr;',
 			],
 			[
